@@ -69,6 +69,14 @@ The server runs on your computer like Claude's does: nothing is exposed to the n
 ChatGPT on the web can't use it. ChatGPT gets the tools and their instructions, but not Claude's
 skill, so it knows less about recipes and charts.
 
+### GitHub Copilot CLI
+
+In the desktop app, choose **Connect → Connect to Copilot CLI…** (or run
+`remry connect copilot` with the installed binary). It adds Remry as a local MCP server, allowed
+every tool, in `~/.copilot/mcp-config.json` (`$COPILOT_HOME` if you set it). New `copilot` sessions
+have it; check with `copilot mcp list`. Like ChatGPT, Copilot gets the tools and their
+instructions but not Claude's skill.
+
 ## From a clone
 
 Developers can run Remry from a clone instead, with [Bun](https://bun.sh):
@@ -115,7 +123,7 @@ updates, and if you uninstall it.
 To remove Remry, run its uninstaller first, then delete the app:
 `/Applications/Remry.app/Contents/MacOS/remry uninstall` on a Mac, or
 `& "$env:LOCALAPPDATA\Remry\App\current\remry.exe" uninstall` on Windows. It stops the app and removes
-its LaunchAgents, its connections to Claude desktop, Claude Code and ChatGPT, and `App/`. Your notebooks stay
+its LaunchAgents, its connections to Claude desktop, Claude Code, ChatGPT and Copilot CLI, and `App/`. Your notebooks stay
 in the data folder until you delete it.
 
 Nothing else to set up. Try it by telling Claude something like *"Dana Park joined Platform as a

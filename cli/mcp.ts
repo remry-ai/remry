@@ -1,7 +1,8 @@
 #!/usr/bin/env bun
 // Remry MCP server: `remry mcp`. Serves the procedures (cli/api.ts), plus snapshots and
 // opening the app, as MCP tools over stdio for Claude desktop Chat, Cowork, Claude Code and the
-// ChatGPT desktop app and Codex CLI (`remry connect chatgpt`).
+// ChatGPT desktop app and Codex CLI (`remry connect chatgpt`) and GitHub Copilot CLI
+// (`remry connect copilot`).
 // Local only: no network, and it runs with the permissions of whoever starts it.
 // The protocol itself is in mcp-protocol.ts.
 
