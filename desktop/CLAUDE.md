@@ -1,6 +1,6 @@
 # Desktop app — `desktop/`
 
-A Tauri 2 shell: a window on the local server, the installer, the updater, and the way Windows users connect Claude (the plugin's `sh` shim doesn't run there), and the way anyone connects ChatGPT or GitHub Copilot CLI.
+A Tauri 2 shell: a window on the local server, the installer, the updater, and the way Windows users connect Claude (the plugin's `sh` shim doesn't run there), and the way anyone connects ChatGPT.
 
 ## A thin shell
 
@@ -32,7 +32,7 @@ Claude's links are app pages with `open=app` (`inAppLink`, `src/shared/desktop/h
 
 ## Menus
 
-Connect → "Connect to Claude desktop…" / "Connect to Claude Code…" (each asks first, and says to skip it when the plugin is installed) / "Connect to ChatGPT…" / "Connect to Copilot CLI…". Updates → "Check for Updates…" and "Check Automatically" (a tick: `remry updates on|off`, saved as `checkForUpdates` in `settings.json`, which `remry install` reports at launch; `AutoUpdateItem`). File → "New Window" (⌘N). View → "Reload" (⌘R). Reload, a `remry://` link and a second launch act on the front window (`front_window`).
+Connect → "Connect to Claude desktop…" / "Connect to Claude Code…" (each asks first, and says to skip it when the plugin is installed) / "Connect to ChatGPT…". No Copilot item for now: the target is the Microsoft Copilot app (Remry as a notes store, not for dev work), which can only reach a local server through Windows' on-device MCP registry, still in preview and, as far as we know, registered from an MSIX package. `remry connect copilot` (GitHub Copilot CLI) stays, unadvertised, and `remry uninstall` still removes it for anyone who used the 0.22.8 menu item. Updates → "Check for Updates…" and "Check Automatically" (a tick: `remry updates on|off`, saved as `checkForUpdates` in `settings.json`, which `remry install` reports at launch; `AutoUpdateItem`). File → "New Window" (⌘N). View → "Reload" (⌘R). Reload, a `remry://` link and a second launch act on the front window (`front_window`).
 
 ## Updates
 

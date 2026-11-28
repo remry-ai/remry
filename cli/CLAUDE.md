@@ -28,7 +28,7 @@ remry search.recall --entityType PERSON --entityId <personId>
 
 `remry mcp` serves procedures as tools over stdio (`.` written as `_`: `person_create`), plus `backup_snapshot`, `backup_list`, `app_open` and `app_restart`. JSON-RPC with no SDK; the protocol is the pure `handleMessage` in `mcp-protocol.ts`. stdout carries protocol messages only. No port, no network.
 
-Its clients are Claude and, through `remry connect chatgpt`, the ChatGPT desktop app and the Codex CLI, and through `remry connect copilot`, GitHub Copilot CLI. Those have no skill: the server instructions and tool descriptions are all they get, so keep the instructions self-sufficient and not Claude-specific.
+Its clients are Claude and, through `remry connect chatgpt`, the ChatGPT desktop app and the Codex CLI (and, unadvertised, `remry connect copilot` for GitHub Copilot CLI). Those have no skill: the server instructions and tool descriptions are all they get, so keep the instructions self-sufficient and not Claude-specific.
 
 - **Descriptions:** each tool's is its procedure's one-line `.meta({ description })`; the server instructions (`INSTRUCTIONS`) say the rest once. Queries are marked read-only, `delete`/`remove`/`detach` tools destructive.
 - **Notebook:** every tool but `notebook_*` takes an optional `notebook` argument, which `callTool` strips.

@@ -10,7 +10,7 @@
 //   3. The window leaves its splash page for that address. The page gets no access to
 //      Tauri's IPC: it's the same web app a browser shows.
 // The Connect menu registers the installed binary as an MCP server with Claude desktop,
-// Claude Code, ChatGPT or GitHub Copilot CLI (`remry connect …`), after asking. The server keeps running when the
+// Claude Code or ChatGPT (`remry connect …`), after asking. The server keeps running when the
 // window closes, as it does when Claude starts it.
 //
 // Links: Claude links to pages as http://127.0.0.1:7369/open/app/...; with this app installed,
@@ -46,7 +46,6 @@ const APP_PORT: u16 = 7369;
 const CONNECT_DESKTOP: &str = "connect-claude-desktop";
 const CONNECT_CODE: &str = "connect-claude-code";
 const CONNECT_CHATGPT: &str = "connect-chatgpt";
-const CONNECT_COPILOT: &str = "connect-copilot";
 const CHECK_UPDATES: &str = "check-for-updates";
 const AUTO_UPDATES: &str = "check-for-updates-automatically";
 const RELOAD: &str = "reload";
@@ -407,11 +406,6 @@ fn connect(app: AppHandle, target: &'static str) {
             "This adds Remry to the MCP servers in ~/.codex/config.toml, which the ChatGPT desktop app and the Codex CLI share. It runs on this computer: ChatGPT on the web can't reach it.",
             "Restart ChatGPT to use it; new Codex sessions will have it too.",
         ),
-        "copilot" => (
-            "Copilot CLI",
-            "This adds Remry to GitHub Copilot CLI's MCP servers, in ~/.copilot/mcp-config.json. It runs on this computer, for the `copilot` command.",
-            "New Copilot CLI sessions will have it.",
-        ),
         _ => (
             "Claude Code",
             "This runs `claude mcp add` to add Remry to Claude Code for your user. Skip it if you installed the Remry plugin in Claude Code, which already includes it.",
@@ -584,7 +578,8 @@ fn main() {
                     &MenuItem::with_id(&handle, CONNECT_DESKTOP, "Connect to Claude desktop…", true, None::<&str>)?,
                     &MenuItem::with_id(&handle, CONNECT_CODE, "Connect to Claude Code…", true, None::<&str>)?,
                     &MenuItem::with_id(&handle, CONNECT_CHATGPT, "Connect to ChatGPT…", true, None::<&str>)?,
-                    &MenuItem::with_id(&handle, CONNECT_COPILOT, "Connect to Copilot CLI…", true, None::<&str>)?,
+                    // No Copilot item: the one people want is the Microsoft Copilot app, which needs
+                    // Windows' on-device MCP registry (in preview), not `remry connect copilot`.
                 ],
             )?;
             menu.append(&claude)?;
@@ -603,7 +598,6 @@ fn main() {
                 CONNECT_DESKTOP => connect(app.clone(), "claude-desktop"),
                 CONNECT_CODE => connect(app.clone(), "claude-code"),
                 CONNECT_CHATGPT => connect(app.clone(), "chatgpt"),
-                CONNECT_COPILOT => connect(app.clone(), "copilot"),
                 CHECK_UPDATES => check_for_updates(app.clone(), true),
                 AUTO_UPDATES => set_automatic_updates(app.clone()),
                 NEW_WINDOW => new_window(app),
