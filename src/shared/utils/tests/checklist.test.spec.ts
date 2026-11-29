@@ -69,11 +69,27 @@ describe('linked items', () => {
     ]);
   });
 
-  it('refuse a link to anything else, saying what a link must be', () => {
-    const outside = parseChecklistContent({ items: [{ text: 'Shop', href: 'https://example.com/x' }] });
-    expect(!outside.ok && outside.error.message).toMatch(/items\.0\.href must link to a Remry item, like \/app\/people\/<id>/);
-    const markdown = parseChecklistContent({ items: ['[Shop](https://example.com/x)'] });
-    expect(!markdown.ok && markdown.error.message).toMatch(/items\.0 is a markdown link that must link to a Remry item/);
+  it('keep a web page\'s address, and read a bare one as a link named for it', () => {
+    const parsed = parseChecklistContent({ items: [{ text: 'Menu', href: 'https://example.com/menu' }, '[Recipe](https://cook.example/pie?x=1)', 'https://www.example.com/shop', 'www.example.org'] });
+    expect(parsed.ok && parsed.value.items).toEqual([
+      { text: 'Menu', done: false, href: 'https://example.com/menu' },
+      { text: 'Recipe', done: false, href: 'https://cook.example/pie?x=1' },
+      { text: 'example.com/shop', done: false, href: 'https://www.example.com/shop' },
+      { text: 'example.org', done: false, href: 'https://www.example.org/' }
+    ]);
+  });
+
+  it('refuse any other link, saying what a link must be', () => {
+    for (const href of ['javascript:alert(1)', 'mailto:a@example.com', 'ftp://example.com', 'Milk']) {
+      const refused = parseChecklistContent({ items: [{ text: 'Shop', href }] });
+      expect(!refused.ok && refused.error.message).toMatch(/items\.0\.href must be a web address \(https:\/\/…\) or a link to a Remry item/);
+    }
+    const markdown = parseChecklistContent({ items: ['[Shop](mailto:a@example.com)'] });
+    expect(!markdown.ok && markdown.error.message).toMatch(/items\.0 is a markdown link that must be a web address/);
+    // Not a markdown link at all (the address has a bracket in it): plain text, which the task list escapes.
+    const text = parseChecklistContent({ items: ['[Shop](javascript:alert(1))'] });
+    expect(text.ok && text.value.items).toEqual([{ text: '[Shop](javascript:alert(1))', done: false }]);
+    expect(text.ok && checklistToMarkdown(text.value)).toBe('- [ ] \\[Shop\\](javascript:alert(1))');
   });
 
   it('write a linked item as a link in the task list', () => {
@@ -87,7 +103,8 @@ describe('checklistHref', () => {
     expect(checklistHref('/app/goals/g1')).toBe('/app/goals/g1');
     expect(checklistHref('http://127.0.0.1:5173/app/groups/t1?open=app')).toBe('/app/groups/t1');
     expect(checklistHref('/app/projects/p1?doc=new')).toBe('/app/projects/p1');
-    expect(checklistHref('https://example.com/app/people/p1')).toBeNull();
+    expect(checklistHref('https://example.com/app/people/p1')).toBe('https://example.com/app/people/p1');
+    expect(checklistHref('javascript:alert(1)')).toBeNull();
     expect(checklistHref('Milk')).toBeNull();
   });
 });

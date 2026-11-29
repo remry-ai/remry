@@ -1,17 +1,21 @@
 // The checklist editor's pure parts: what typing or pasting into "Add an item" adds, and the
 // JSON it saves. Used by ChecklistEditor.
 
-import { checklistHref, markdownItemLink, type ChecklistItem } from '$shared/utils/checklist';
+import { checklistHref, markdownItemLink, webHref, webLabel, type ChecklistItem } from '$shared/utils/checklist';
 
 // A list marker or task box pasted with the text: "- [ ] ", "* ", "1. ", "• ".
 const MARKER = /^\s*(?:[-*+•]|\d+[.)])?\s*(?:\[[ xX]\]\s*)?/;
 
-// A line that's a markdown link to a Remry item, `[Alice](/app/people/<id>)`, is a linked item;
-// any other markdown link stays as typed.
+// A line that's a markdown link, `[Alice](/app/people/<id>)` or `[Menu](https://…)`, or a bare web
+// address, is a linked item; a markdown link to anything else stays as typed.
 const withLink = (item: ChecklistItem): ChecklistItem => {
   const linked = markdownItemLink(item.text);
-  const href = linked ? checklistHref(linked.href) : null;
-  return linked && href ? { ...item, text: linked.text, href } : item;
+  if (!linked) {
+    const web = /^(https?:\/\/|www\.)/i.test(item.text) ? webHref(item.text) : null;
+    return web ? { ...item, text: webLabel(web), href: web } : item;
+  }
+  const href = checklistHref(linked.href);
+  return href ? { ...item, text: linked.text, href } : item;
 };
 
 /** The items in what was typed or pasted: one per line, list markers and blank lines dropped. */

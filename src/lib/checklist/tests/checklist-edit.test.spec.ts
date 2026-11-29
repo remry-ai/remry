@@ -46,9 +46,11 @@ describe('moveItem', () => {
 
 describe('linked items in the editor', () => {
   it('reads a pasted markdown link to a Remry item as a linked item', () => {
-    expect(splitNewItems('- [ ] [Ask Alice](http://localhost:7369/app/people/p1?notebook=home&open=app)\n- [Shop](https://example.com)')).toEqual([
+    expect(splitNewItems('- [ ] [Ask Alice](http://localhost:7369/app/people/p1?notebook=home&open=app)\n- [Shop](https://example.com)\nhttps://www.example.com/menu\n[Odd](javascript:x)')).toEqual([
       { text: 'Ask Alice', done: false, href: '/app/people/p1' },
-      { text: '[Shop](https://example.com)', done: false }
+      { text: 'Shop', done: false, href: 'https://example.com/' },
+      { text: 'example.com/menu', done: false, href: 'https://www.example.com/menu' },
+      { text: '[Odd](javascript:x)', done: false }
     ]);
   });
 

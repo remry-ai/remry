@@ -3,8 +3,9 @@
   // each ticked by clicking it, moved with ↑ and ↓ (as the Docs list's), renamed with the pencil
   // and removed with the trash can; "Add an item" below (a pasted list adds a line each); and
   // "Uncheck all" and "Clear checked", so a grocery list can be used again. An item can link to a
-  // person, group, project, goal or wiki page: it's then an EntityRow, its text a link with the
-  // peek beside it ("Add a link", or the pencil's "Link…", picks one with a SearchPicker). Every
+  // person, group, project, goal or wiki page (it's then an EntityRow, its text a link with the
+  // peek beside it) or to a web page (its tool's mark, then a link that opens in the browser).
+  // "Add a link", or the pencil's "Link…", picks one with a SearchPicker or takes an address. Every
   // change saves at once, one save after another, so ticking items in a hurry never loses one.
   import { tick } from 'svelte';
   import EntityRow from '$lib/ui/EntityRow.svelte';
@@ -17,9 +18,11 @@
   import ConfirmButton from '$lib/ui/ConfirmButton.svelte';
   import EmptyState from '$lib/ui/EmptyState.svelte';
   import PencilIcon from '$lib/ui/PencilIcon.svelte';
+  import SourceIcon from '$lib/link/components/SourceIcon.svelte';
+  import { linkSource } from '$shared/utils/link-source';
   import ProgressBar from '$lib/ui/ProgressBar.svelte';
   import { errorMessage } from '$lib/ui/submit';
-  import { readChecklistContent, CHECKLIST_LIMITS, type ChecklistItem } from '$shared/utils/checklist';
+  import { isRemryHref, readChecklistContent, webHref, webLabel, CHECKLIST_LIMITS, type ChecklistItem } from '$shared/utils/checklist';
   import { checklistJson, moveItem, splitNewItems } from './checklist-edit';
 
   interface Props {
@@ -162,18 +165,43 @@
     }
   };
 
+  // Or a web page's address, typed or pasted under the picker.
+  let webDraft = $state('');
+  let webError = $state('');
+  const closePicker = () => {
+    picking = null;
+    webDraft = '';
+    webError = '';
+  };
+
+  // Links the row being linked, or adds an item: named by what's typed in "Add an item" when
+  // there's something there, else by what was picked.
+  const applyLink = (target: { readonly rowId: number | null }, href: string, name: string) => {
+    if (target.rowId !== null) {
+      change(rows.map((r) => (r.id === target.rowId ? { ...r, href } : r)));
+      return;
+    }
+    const text = (draft.trim() || name).slice(0, CHECKLIST_LIMITS.text);
+    draft = '';
+    if (text) change([...rows, { text, done: false, href, id: nextId++ }].slice(0, CHECKLIST_LIMITS.items));
+  };
+
   const pickLink = (value: string) => {
     const target = picking;
     const parsed = parseTypedIdValue(value, RELATABLE_TYPES);
-    picking = null;
-    if (!target || !parsed) return;
-    const href = entityPath(parsed.type, parsed.id);
-    if (target.rowId === null) {
-      const text = (options.find((o) => o.id === value)?.name ?? '').slice(0, CHECKLIST_LIMITS.text);
-      if (text) change([...rows, { text, done: false, href, id: nextId++ }].slice(0, CHECKLIST_LIMITS.items));
+    closePicker();
+    if (target && parsed) applyLink(target, entityPath(parsed.type, parsed.id), options.find((o) => o.id === value)?.name ?? '');
+  };
+
+  const pickWeb = () => {
+    const target = picking;
+    const href = webHref(webDraft);
+    if (!href) {
+      webError = 'Paste a web address that starts with https:// or http://.';
       return;
     }
-    change(rows.map((r) => (r.id === target.rowId ? { ...r, href } : r)));
+    closePicker();
+    if (target) applyLink(target, href, webLabel(href));
   };
 
   // From the pencil's text box: its buttons keep the box from losing focus first (which would
@@ -210,7 +238,15 @@
 {/snippet}
 
 {#snippet picker(label: string)}
-  <SearchPicker {label} options={shown} {scopes} loading={optionsLoading} onPick={pickLink} onCancel={() => { picking = null; }} placeholder="Find a person, project or page…" />
+  <div class="link-panel">
+    <SearchPicker {label} options={shown} {scopes} loading={optionsLoading} onPick={pickLink} onCancel={closePicker} placeholder="Find a person, project or page…" />
+    <form class="toolbar" onsubmit={(e: SubmitEvent) => { e.preventDefault(); pickWeb(); }}>
+      <input type="text" inputmode="url" class="sm grow quiet" bind:value={webDraft} placeholder="or a web address, https://…" aria-label="Web address" />
+      <button type="submit" class="btn sm" disabled={!webDraft.trim()}>Link</button>
+      <button type="button" class="btn ghost sm" onclick={closePicker}>Cancel</button>
+    </form>
+    {#if webError}<p class="inline-error" role="alert">{webError}</p>{/if}
+  </div>
 {/snippet}
 
 <div class="checklist">
@@ -227,11 +263,21 @@
             <button type="button" class="btn ghost sm" onmousedown={keepFocus} onclick={() => linkFromEdit(row.id)}>{row.href ? 'Change link' : 'Link…'}</button>
             {#if row.href}<button type="button" class="btn ghost sm" onmousedown={keepFocus} onclick={() => unlinkFromEdit(row.id)}>Unlink</button>{/if}
           </li>
-        {:else if row.href}
+        {:else if row.href && isRemryHref(row.href)}
           <EntityRow href={row.href} label={row.text} wrap linkClass={row.done ? 'item-link item-done' : 'item-link'}>
             {#snippet lead()}{@render box(row)}{/snippet}
             {#snippet actions()}{#if editable}{@render rowActions(row, i)}{/if}{/snippet}
           </EntityRow>
+        {:else if row.href}
+          <!-- A web page: its tool's mark (as in Links), then the link, opening in the browser. -->
+          <li class="list-row">
+            {@render box(row)}
+            <span class="grow web-item">
+              <SourceIcon source={linkSource(row.href)} small />
+              <a class="item-link" class:item-done={row.done} href={row.href} target="_blank" rel="noopener noreferrer" title={row.href}>{row.text}</a>
+            </span>
+            {#if editable}{@render rowActions(row, i)}{/if}
+          </li>
         {:else}
           <li class="list-row">
             <label class="grow item" class:done={row.done}>
@@ -249,12 +295,12 @@
 
   {#if editable}
     {#if picking?.rowId === null}
-      {@render picker('Add a link to')}
+      {@render picker(draft.trim() ? `Link “${draft.trim()}” to` : 'Add a link to')}
     {:else}
       <form class="toolbar" onsubmit={(e: SubmitEvent) => { e.preventDefault(); add(); }}>
         <input type="text" class="sm grow quiet" bind:value={draft} onpaste={handlePaste} maxlength={CHECKLIST_LIMITS.text} placeholder="Add an item" aria-label="Add an item to {title}" />
         <button type="submit" class="btn sm" disabled={!draft.trim()}>Add</button>
-        <button type="button" class="btn ghost sm" title="Add an item that links to a person, group, project, goal or page" onclick={() => openPicker(null)}>Add a link</button>
+        <button type="button" class="btn ghost sm" title="Add an item that links to a person, group, project, goal, page or web page (named by what's typed here, if anything)" onclick={() => openPicker(null)}>Add a link</button>
       </form>
     {/if}
     {#if done > 0}
@@ -297,8 +343,19 @@
     color: var(--text-3);
     text-decoration: line-through;
   }
-  // The picker in a row takes the row's width, its results below it.
+  // The picker in a row takes the row's width, its results below it, then the address box.
   .picking { display: block; padding: var(--sp-1) 0; }
+  .link-panel {
+    display: flex;
+    flex-direction: column;
+    gap: var(--sp-2);
+  }
+  .web-item {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-2);
+    a { min-width: 0; overflow-wrap: anywhere; }
+  }
   .action-groups {
     display: flex;
     align-items: center;

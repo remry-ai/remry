@@ -228,8 +228,14 @@ describe('checklist pages and docs', () => {
     expect((await updatePage(reg, page.value.id, { content: JSON.stringify({ items: ['Check the goal', 'Milk'] }) })).ok).toBe(true);
     expect(await mentions()).toEqual([]);
 
-    const outside = await updatePage(reg, page.value.id, { content: JSON.stringify({ items: [{ text: 'Shop', href: 'https://example.com' }] }) });
-    expect(!outside.ok && outside.error.message).toMatch(/must link to a Remry item/);
+    // A web page's link is kept and makes no mention; any other kind of link is refused.
+    const web = await updatePage(reg, page.value.id, { content: JSON.stringify({ items: [{ text: 'Menu', href: 'https://example.com/menu' }] }) });
+    expect(web.ok).toBe(true);
+    const withWeb = await getPage(reg, page.value.id);
+    expect(withWeb.ok && JSON.parse(withWeb.value.content).items).toEqual([{ text: 'Menu', done: false, href: 'https://example.com/menu' }]);
+    expect(await mentions()).toEqual([]);
+    const script = await updatePage(reg, page.value.id, { content: JSON.stringify({ items: [{ text: 'Shop', href: 'javascript:alert(1)' }] }) });
+    expect(!script.ok && script.error.message).toMatch(/must be a web address \(https:\/\/…\) or a link to a Remry item/);
   });
 
   it('indexes a checklist doc the same way', async () => {
