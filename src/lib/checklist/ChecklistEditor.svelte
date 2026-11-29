@@ -146,13 +146,18 @@
               <span>{row.text}</span>
             </label>
             {#if editable}
-              <span class="row-actions">
+              <!-- Two groups, set apart: moving it, then changing or removing it. -->
+              <span class="action-groups">
                 {#if rows.length > 1}
-                  <button type="button" class="btn icon sm" data-move="up" onclick={() => move(row.id, -1)} disabled={i === 0} title="Move up" aria-label="Move {row.text} up">↑</button>
-                  <button type="button" class="btn icon sm" data-move="down" onclick={() => move(row.id, 1)} disabled={i === rows.length - 1} title="Move down" aria-label="Move {row.text} down">↓</button>
+                  <span class="row-actions">
+                    <button type="button" class="btn icon sm" data-move="up" onclick={() => move(row.id, -1)} disabled={i === 0} title="Move up" aria-label="Move {row.text} up">↑</button>
+                    <button type="button" class="btn icon sm" data-move="down" onclick={() => move(row.id, 1)} disabled={i === rows.length - 1} title="Move down" aria-label="Move {row.text} down">↓</button>
+                  </span>
                 {/if}
-                <button type="button" class="btn icon sm" aria-label="Edit {row.text}" title="Edit item" onclick={() => startEdit(row)}><PencilIcon /></button>
-                <ConfirmButton label="Remove {row.text}" variant="delete" onConfirm={() => remove(row.id)} />
+                <span class="row-actions">
+                  <button type="button" class="btn icon sm" aria-label="Edit {row.text}" title="Edit item" onclick={() => startEdit(row)}><PencilIcon /></button>
+                  <ConfirmButton label="Remove {row.text}" variant="delete" onConfirm={() => remove(row.id)} />
+                </span>
               </span>
             {/if}
           {/if}
@@ -197,4 +202,9 @@
     text-decoration: line-through;
   }
   .grow { flex: 1; min-width: 0; }
+  .action-groups {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-5);
+  }
 </style>
