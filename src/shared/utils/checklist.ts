@@ -14,6 +14,14 @@ import { docPath, entityPath, parseEntityPath } from './entity';
 
 export const CHECKLIST_LIMITS = { items: 1000, text: 500, href: 500 } as const;
 
+/**
+ * A checklist's content in a sentence, for its errors and the page and doc tools' descriptions,
+ * so Claude sees where a link goes wherever it looks.
+ */
+export const CHECKLIST_SHAPE =
+  'A checklist is {"items":["Milk",{"text":"Eggs","done":true},{"text":"Garbage bags","href":"/app/wiki/<pageId>"},{"text":"Menu","href":"https://example.com/menu"}]}: ' +
+  'each item text, done and an optional href, its link, either a Remry item\'s path (the path a get or list returns: /app/people/<id>) or a web address (https://…), never markdown in text';
+
 export interface ChecklistItem {
   readonly text: string;
   readonly done: boolean;
@@ -82,21 +90,44 @@ const href = z.string().max(CHECKLIST_LIMITS.href).transform((value, ctx) => {
   return z.NEVER;
 });
 
-const itemSchema = z.union([
-  text.transform((t, ctx): ChecklistItem => {
-    const linked = markdownItemLink(t);
-    if (!linked) {
-      // A bare web address is a link to it, named for its host and path.
-      const web = webHref(t);
-      return web && /^(https?:\/\/|www\.)/i.test(t) ? { text: webLabel(web), done: false, href: web } : { text: t, done: false };
-    }
-    const path = checklistHref(linked.href);
-    if (path) return { text: linked.text, done: false, href: path };
-    ctx.addIssue({ code: 'custom', message: `is a markdown link that ${HREF_HELP}` });
-    return z.NEVER;
-  }),
-  z.object({ text, done: z.boolean().default(false), href: href.optional() }).strict()
-]);
+/**
+ * An item's text with the link it may carry: a markdown link (`[Alice](/app/people/<id>)`) is
+ * its text and href, and a bare web address is a link named for its host and path. Written so
+ * in `text` as well as as a string item, since that's how a link is often first tried.
+ */
+const linkFromText = (t: string, done: boolean, ctx: z.RefinementCtx): ChecklistItem => {
+  const linked = markdownItemLink(t);
+  if (!linked) {
+    const web = /^(https?:\/\/|www\.)/i.test(t) ? webHref(t) : null;
+    return web ? { text: webLabel(web), done, href: web } : { text: t, done };
+  }
+  const path = checklistHref(linked.href);
+  if (path) return { text: linked.text, done, href: path };
+  ctx.addIssue({ code: 'custom', message: `is a markdown link that ${HREF_HELP}` });
+  return z.NEVER;
+};
+
+const stringItem = text.transform((t, ctx) => linkFromText(t, false, ctx));
+
+const objectItem = z
+  .object({ text, done: z.boolean().default(false), href: href.optional() })
+  .strict()
+  .transform((item, ctx): ChecklistItem => (item.href ? item : linkFromText(item.text, item.done, ctx)));
+
+// A string or an object, each checked by its own rule, so a mistake gets that rule's error (a
+// union would only say "Invalid input").
+const itemSchema = z.unknown().transform((value, ctx): ChecklistItem => {
+  const result = (typeof value === 'string' ? stringItem : objectItem).safeParse(value);
+  if (result.success) return result.data;
+  for (const issue of result.error.issues) ctx.addIssue(issue as z.IssueData);
+  return z.NEVER;
+});
+
+// What a checklist's error says about an item's keys: a link goes in href, the one place it's read.
+const issueMessage = (issue: z.ZodIssue): string =>
+  issue.code === 'unrecognized_keys'
+    ? `has ${issue.keys.map((k) => `"${k}"`).join(', ')}, but an item's keys are text, done and href (a link goes in href)`
+    : issue.message;
 
 const checklistSchema = z
   .object({
@@ -118,13 +149,13 @@ export const parseChecklistContent = (input: unknown): Result<ChecklistContent> 
     try {
       value = JSON.parse(value);
     } catch (e) {
-      return err(new Error(`checklist content: invalid JSON (${e instanceof Error ? e.message : String(e)}). A checklist is {"items":[{"text":"Milk","done":false},"Eggs"]}`));
+      return err(new Error(`checklist content: invalid JSON (${e instanceof Error ? e.message : String(e)}). ${CHECKLIST_SHAPE}`));
     }
   }
   const parsed = checklistSchema.safeParse(value);
   if (!parsed.success) {
-    const issues = parsed.error.issues.map((issue) => `${issue.path.join('.') || 'checklist'} ${issue.message}`).join('; ');
-    return err(new Error(`checklist content: ${issues}. A checklist is {"items":[{"text":"Milk","done":false},"Eggs",{"text":"Ask Alice","href":"/app/people/<id>"},{"text":"Menu","href":"https://example.com/menu"}]}`));
+    const issues = parsed.error.issues.map((issue) => `${issue.path.join('.') || 'checklist'} ${issueMessage(issue)}`).join('; ');
+    return err(new Error(`checklist content: ${issues}. ${CHECKLIST_SHAPE}`));
   }
   // Stored in one key order, without an href when there's none, so equal lists compare equal.
   const items = parsed.data.items

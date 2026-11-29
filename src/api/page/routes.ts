@@ -9,6 +9,7 @@ import { addPageImage, createPage, deletePage, getPage, listPages, updatePage } 
 import { imageUploadDescription, imageUploadFields } from '$api/_images';
 import { refuseAppSources } from '$api/_image-source';
 import { becomesDrawing, drawingGated } from '$api/_license';
+import { CHECKLIST_SHAPE } from '$shared/utils/checklist';
 
 // doc: content is markdown. sheet: content is JSON, {"columns":[{"title":"Item"},{"title":"Cost"}],"data":[["Rent","1200"],["Total","=SUM(B1:B1)"]]};
 // cells are strings, and a cell starting with = is a formula the app evaluates. drawing: content is
@@ -31,7 +32,7 @@ export const pageRouter = router({
     .query(({ ctx, input }) => getPage(ctx.reg, input.id)),
 
   create: procedure
-    .meta({ description: 'Creates a wiki page with markdown content (or, with bodyType sheet, a spreadsheet; with bodyType drawing, a diagram; with bodyType checklist, items to tick off: {"items":["Milk",{"text":"Eggs","done":true}]}).' })
+    .meta({ description: `Creates a wiki page: markdown content (link a Remry item as [Title](<its path>), a web page as [Title](https://…)), or with bodyType sheet a spreadsheet, with bodyType drawing a diagram, with bodyType checklist items to tick off. ${CHECKLIST_SHAPE}.` })
     .input(z.object({
       title: z.string().min(1).max(200),
       bodyType: bodyType.optional(),
@@ -41,7 +42,7 @@ export const pageRouter = router({
     .mutation(({ ctx, input }) => drawingGated(ctx, ctx.reg, input.bodyType === 'drawing', () => createPage(ctx.reg, input))),
 
   update: procedure
-    .meta({ description: 'Changes a page\'s title, parent or content. A sync page\'s content (it has a prompt) is written from its sources (or with sync.save, which also records the sync).' })
+    .meta({ description: `Changes a page's title, parent or content, which replaces it whole (page.get it first). A sync page's content (it has a prompt) is written from its sources (or with sync.save, which also records the sync). For a checklist page: ${CHECKLIST_SHAPE}.` })
     .input(refusingPrompt({
       id: z.string(),
       title: z.string().min(1).max(200).optional(),

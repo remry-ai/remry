@@ -171,7 +171,7 @@ Wiki pages have no kinds or fields: a page is a document, a spreadsheet, a drawi
 
 - **One thing with details** (a tool, a policy, a place, a recipe): a document page whose text starts with a short details list, `- **Label:** value` per line, then everything else. Pages from before 0.16.42 had their fields written into their text this way.
 - **Many things of the same shape** (expenses, subscriptions, contacts, a reading list): one spreadsheet page with a row each and a column per detail (`--bodyType sheet`; the content is `{"columns":[{"title":"…"}],"data":[["…"]]}`, and a cell starting with `=` is a formula, like `=SUM(B1:B9)`). Find an existing sheet before starting a new one, and keep one sheet per kind of record. To add or change rows, `page.get` the sheet, edit `data`, and `page.update --content` with the whole sheet.
-- **A list to tick off** (groceries, packing, a moving-house list): a checklist page (`--bodyType checklist`; the content is `{"items":["Milk",{"text":"Eggs","done":true}]}`, an item as plain text when it isn't done). An item about a person, project, goal or page links to it: `{"text":"Ask Alice about music","href":"<her path>"}`, so it opens with a peek and shows on her page under Mentioned in. An item can link to a web page the same way (`"href":"https://…"`), such as a recipe or a product to buy. Keep one page per list and reuse it: `page.get` it, change `items`, and `page.update --content` with the whole list. A checklist isn't for work with dates or owners; those are todos.
+- **A list to tick off** (groceries, packing, a moving-house list): a checklist page (`--bodyType checklist`; the content is `{"items":["Milk",{"text":"Eggs","done":true}]}`, an item as plain text when it isn't done). An item about a person, project, goal or page links to it, and an item can link to a web page (a recipe, a product to buy): the link goes in the item's `href`, never as markdown in its text; see **Links in what you write**. Keep one page per list and reuse it: `page.get` it, change `items`, and `page.update --content` with the whole list. A checklist isn't for work with dates or owners; those are todos.
 - **Answering "how much" or "which"**: read the sheet (`values` are what each cell showed, totals included) and work it out; don't make a page per row just to count them.
 
 ## Searching
@@ -189,7 +189,24 @@ Wiki pages have no kinds or fields: a page is a document, a spreadsheet, a drawi
 - **Owners:** a project or goal's owner is its `ownerType` + `ownerId` (a person or a group). There is no ownership relation.
 - **Relations:** `relation.add --fromType --fromId --toType --toId --kind --note` links any two of `PERSON GROUP PROJECT GOAL PAGE DOC NOTE TODO`. `RELATED` (the default) has no direction, so linking B to A when A is already related to B is a duplicate. `DEPENDS_ON` reads from `from` to `to`: "Checkout depends on the payments API" is from Checkout to the payments API, and the API shows it as "Needed by". For anything else ("uses", "replaces", "applies to"), add `RELATED` and say how in `--note`. `relation.forEntity` shows both directions, grouped by label (for a person, with their relationships to people). Change a note or kind with `relation.update`.
 - **Relationships between people:** `personRelation.add --fromId --toId --kind --note`, of the notebook's kinds (`personRelationKind.list`). Each reads one way from `from` and another from `to`: `PARENT_OF` goes from parent to child, and the child shows "Child of"; `LEAD_OF` from lead to report, who shows "Reports to". A kind with no direction (friend, partner, sibling) is one relationship either way. A one-each kind (`LEAD_OF`) replaces the person's old one and returns it as `replaced`; it also refuses a loop. `personRelation.update --id --kind --note`, `personRelation.remove --id`, `personRelation.forPerson --personId`. Ending a relationship deletes it; there's no history.
-- **Linking in content:** in a page, doc or note, write `[Title](<path>)` using the `path` from a get or create result. Saving the content turns the link into a backlink: the target shows "Mentioned in". Other paths are `/app/people/<id>`, `/app/groups/<id>`, `/app/projects/<id>`, `/app/goals/<id>`, and `/app/wiki/<id>`. Links inside code blocks don't count. Don't add `MENTIONS` with `relation.add`; to remove a backlink, remove the link from the content.
+- **Outside URLs:** `link.add` attaches an outside address (a Notion page, a Linear issue) to an entity. It's not how two Remry items are connected; that's a relation above.
+
+### Links in what you write
+
+Every item has an in-app path. Use the `path` a get, list, create or search result returns rather than building one: `/app/wiki/<id>`, `/app/projects/<id>`, `/app/people/<id>`, `/app/groups/<id>`, `/app/goals/<id>`; a doc is its entity's path with `?doc=<doc id>`. In content, write the **bare path**, never the `url` with `http://localhost…` (that's for your replies, **Links to what you changed**), so the link works in any notebook view and on any device. Never leave a raw id or path as plain text where you mean a link.
+
+- **In a page, doc or note** (markdown): `[Grocery items](/app/wiki/<id>)`; a web page with its full address, `[Menu](https://example.com/menu)`. Saving turns a link to a Remry item into a backlink: the target shows "Mentioned in". Links inside code blocks don't count. Don't add `MENTIONS` with `relation.add`; to remove a backlink, remove the link from the content.
+- **In a checklist** (`bodyType: checklist`): the link goes in the item's `href`, **never as markdown in its `text`**:
+  ```json
+  {"items":[
+    {"text":"Garbage bags","done":false,"href":"/app/wiki/<pageId>"},
+    {"text":"Ask Alice","href":"/app/people/<personId>"},
+    {"text":"Menu","href":"https://example.com/menu"},
+    "Milk"
+  ]}
+  ```
+  An item's keys are `text`, `done` and `href`, nothing else (no `url` or `link`). Keep `text` short; details belong on the linked page. A Remry link opens with a peek and is a backlink, as in markdown; a web link opens in the browser. Only Remry paths and http(s) addresses are accepted.
+- **Connecting two items** isn't done by a link in text alone: add the relation too (`relation.add`, `RELATED` or `DEPENDS_ON`; `personRelation.add` between two people), as above.
 
 ## Where things go on a project
 

@@ -108,3 +108,24 @@ describe('checklistHref', () => {
     expect(checklistHref('Milk')).toBeNull();
   });
 });
+
+describe('near misses Claude makes writing links', () => {
+  it('read a markdown link or a bare address in an object item\'s text as its link', () => {
+    const parsed = parseChecklistContent({ items: [{ text: '[Garbage bags](/app/wiki/w1)', done: true }, { text: 'https://example.com/menu' }] });
+    expect(parsed.ok && parsed.value.items).toEqual([
+      { text: 'Garbage bags', done: true, href: '/app/wiki/w1' },
+      { text: 'example.com/menu', done: false, href: 'https://example.com/menu' }
+    ]);
+  });
+
+  it('say a link goes in href when an item has another key', () => {
+    const wrong = parseChecklistContent({ items: ['Milk', { text: 'Garbage bags', url: '/app/wiki/w1' }] });
+    expect(!wrong.ok && wrong.error.message).toMatch(/items\.1 has "url", but an item's keys are text, done and href \(a link goes in href\)/);
+    expect(!wrong.ok && wrong.error.message).toMatch(/"href":"\/app\/wiki\/<pageId>"/);
+  });
+
+  it('name what is wrong with an item that is neither text nor an object', () => {
+    const wrong = parseChecklistContent({ items: [42] });
+    expect(!wrong.ok && wrong.error.message).toMatch(/items\.0 Expected object, received number/);
+  });
+});

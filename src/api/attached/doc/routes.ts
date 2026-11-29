@@ -7,6 +7,7 @@ import { listDocs, listDocTitles, getDoc, addDocWithContent, updateDoc, removeDo
 import { imageUploadDescription, imageUploadFields } from '$api/_images';
 import { refuseAppSources } from '$api/_image-source';
 import { becomesDrawing, drawingGated } from '$api/_license';
+import { CHECKLIST_SHAPE } from '$shared/utils/checklist';
 
 export const docRouter = router({
   list: procedure
@@ -24,7 +25,7 @@ export const docRouter = router({
     .query(({ ctx, input }) => getDoc(ctx.reg, input.id)),
 
   add: procedure
-    .meta({ description: 'Creates a doc on an entity: markdown, or with bodyType sheet a spreadsheet, with bodyType drawing a diagram, with bodyType checklist items to tick off (the same content as a wiki page of that type). content is optional (empty without it); doc.update changes it later.' })
+    .meta({ description: `Creates a doc on an entity: markdown, or with bodyType sheet a spreadsheet, with bodyType drawing a diagram, with bodyType checklist items to tick off (the same content as a wiki page of that type; ${CHECKLIST_SHAPE}). content is optional (empty without it); doc.update changes it later.` })
     .input(z.object({
       entityType: z.enum(ENTITY_TYPES),
       entityId: z.string(),
@@ -35,7 +36,7 @@ export const docRouter = router({
     .mutation(({ ctx, input }) => drawingGated(ctx, ctx.reg, input.bodyType === 'drawing', () => addDocWithContent(ctx.reg, input.entityType, input.entityId, input))),
 
   update: procedure
-    .meta({ description: 'Changes a doc\'s title, content (markdown, where fenced chart and mermaid blocks render; a sheet\'s, drawing\'s or checklist\'s JSON for those docs) or bodyType (only while empty), or moves it to another entity (entityType + entityId), keeping its images, links and notes. On a sync doc (isSync), only its content: write it from its sources (or with sync.save, which also records the sync).' })
+    .meta({ description: `Changes a doc's title, content (markdown, where fenced chart and mermaid blocks render; a sheet's, drawing's or checklist's JSON for those docs; ${CHECKLIST_SHAPE}) or bodyType (only while empty), or moves it to another entity (entityType + entityId), keeping its images, links and notes. On a sync doc (isSync), only its content: write it from its sources (or with sync.save, which also records the sync).` })
     .input(refusingPrompt({
       id: z.string(),
       title: z.string().min(1).max(200).optional(),
