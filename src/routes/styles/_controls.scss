@@ -141,6 +141,37 @@
 .error-msg { @extend .form-error; margin-bottom: var(--sp-3); }
 .inline-error { font-size: var(--fs-sm); color: var(--danger); }
 
+// A field inside a list row (a checklist's "Add an item", an item being renamed): a light
+// border that darkens on focus, with no focus ring, so it doesn't outweigh the rows around it.
+input.quiet {
+  border-color: var(--border);
+  &:hover:not(:disabled) { border-color: var(--border-strong); }
+  &:focus { border-color: var(--text-3); box-shadow: none; }
+}
+
+// A light checkbox for lists of things to tick off (a checklist's items): a 1px box in the border
+// colour, filled in muted grey with a tick once checked, like the struck-through text beside it.
+// The browser's own box is near-black and heavy beside the app's hairlines.
+input.check {
+  appearance: none;
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-sm);
+  background: var(--surface) no-repeat center / 12px;
+  cursor: pointer;
+  &:hover:not(:disabled) { border-color: var(--text-3); }
+  &:checked {
+    border-color: var(--text-3);
+    background-color: var(--text-3);
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'><path fill='none' stroke='%23ffffff' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round' d='M2.5 6.25l2.25 2.25L9.5 3.5'/></svg>");
+  }
+  &:focus-visible { outline: none; box-shadow: var(--focus); }
+  &:disabled { cursor: default; opacity: 0.6; }
+}
+
 // --- Tabs ---
 
 .tabs {

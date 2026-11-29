@@ -138,11 +138,11 @@
       {#each rows as row, i (row.id)}
         <li class="list-row" data-row={row.id}>
           {#if editingId === row.id}
-            <input type="checkbox" checked={row.done} disabled aria-label={row.text} />
-            <input class="grow sm" type="text" bind:value={editDraft} onblur={commitEdit} onkeydown={handleEditKeydown} maxlength={CHECKLIST_LIMITS.text} use:focusOnMount aria-label="Item text" />
+            <input type="checkbox" class="check" checked={row.done} disabled aria-label={row.text} />
+            <input class="grow sm quiet" type="text" bind:value={editDraft} onblur={commitEdit} onkeydown={handleEditKeydown} maxlength={CHECKLIST_LIMITS.text} use:focusOnMount aria-label="Item text" />
           {:else}
             <label class="grow item" class:done={row.done}>
-              <input type="checkbox" checked={row.done} disabled={!editable} onchange={() => toggle(row.id)} />
+              <input type="checkbox" class="check" checked={row.done} disabled={!editable} onchange={() => toggle(row.id)} />
               <span>{row.text}</span>
             </label>
             {#if editable}
@@ -170,7 +170,7 @@
 
   {#if editable}
     <form class="toolbar" onsubmit={(e: SubmitEvent) => { e.preventDefault(); add(); }}>
-      <input type="text" class="sm grow" bind:value={draft} onpaste={handlePaste} maxlength={CHECKLIST_LIMITS.text} placeholder="Add an item" aria-label="Add an item to {title}" />
+      <input type="text" class="sm grow quiet" bind:value={draft} onpaste={handlePaste} maxlength={CHECKLIST_LIMITS.text} placeholder="Add an item" aria-label="Add an item to {title}" />
       <button type="submit" class="btn sm" disabled={!draft.trim()}>Add</button>
     </form>
     {#if done > 0}
