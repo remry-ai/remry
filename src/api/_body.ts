@@ -1,11 +1,12 @@
 // A doc's or wiki page's body, checked before it's stored: markdown, a
-// spreadsheet or a drawing (BodyType in $shared/types/body-types). Pure.
+// spreadsheet, a drawing or a checklist (BodyType in $shared/types/body-types). Pure.
 
 import { ok, err, type Result } from '$shared/utils';
 import { validateChartBlocks } from '$shared/types/charts';
 import { asBodyType, BODY_NAMES, type BodyType } from '$shared/types/body-types';
 import { parseSheetContent } from '$shared/utils/sheet';
 import { parseDrawingContent } from '$shared/utils/drawing';
+import { parseChecklistContent } from '$shared/utils/checklist';
 import { isEmptyBody } from '$shared/utils/body';
 import { refuseBlobUrls } from '$api/_images';
 
@@ -13,7 +14,8 @@ import { refuseBlobUrls } from '$api/_images';
  * Checks a body before it's stored and returns what to store: markdown as
  * given (its chart blocks valid), a sheet's JSON normalised (values filled
  * in, rows padded) so search and print can rely on its shape, or a drawing's
- * JSON (a skeleton or a scene, deleted elements dropped).
+ * JSON (a skeleton or a scene, deleted elements dropped), or a checklist's JSON (each item
+ * `{text, done}`, blank ones dropped).
  */
 export const prepareContent = (bodyType: BodyType, content: string): Result<string> => {
   if (bodyType === 'doc') {
@@ -25,6 +27,10 @@ export const prepareContent = (bodyType: BodyType, content: string): Result<stri
   if (bodyType === 'drawing') {
     const drawing = parseDrawingContent(content);
     return drawing.ok ? ok(JSON.stringify(drawing.value)) : err(drawing.error);
+  }
+  if (bodyType === 'checklist') {
+    const checklist = parseChecklistContent(content);
+    return checklist.ok ? ok(JSON.stringify(checklist.value)) : err(checklist.error);
   }
   const sheet = parseSheetContent(content);
   return sheet.ok ? ok(JSON.stringify(sheet.value)) : err(sheet.error);
@@ -68,12 +74,12 @@ export const planBodyUpdate = (
   return content.ok ? ok({ bodyType, typeChanged, content: content.value }) : err(content.error);
 };
 
-/** The text whose links become mentions and whose images are kept: a document's; a spreadsheet or drawing has none. */
+/** The text whose links become mentions and whose images are kept: a document's; a spreadsheet, drawing or checklist has none. */
 export const linkedText = (bodyType: BodyType, content: string): string => (bodyType === 'doc' ? content : '');
 
 /**
- * Refuses what only a document can do (Sync now, writing it from a file) for a spreadsheet or
- * drawing, in the same words for docs and pages.
+ * Refuses what only a document can do (Sync now, writing it from a file) for a spreadsheet,
+ * drawing or checklist, in the same words for docs and pages.
  */
 export const requireDocument = (holder: BodyHolder, bodyType: string, action: string): Result<void> => {
   const type = asBodyType(bodyType);

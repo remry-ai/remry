@@ -2,8 +2,8 @@
 // tree, and how their text's images and links are rewritten once they exist.
 //
 // - A file with Remry front matter (`remry: 1`, from Remry markdown export) says its type,
-//   id, title, body type, parent and a project's status; a `remry-sheet` / `remry-drawing`
-//   fence holds a spreadsheet's or drawing's JSON.
+//   id, title, body type, parent and a project's status; a `remry-sheet` / `remry-drawing` / `remry-checklist`
+//   fence holds a spreadsheet's, drawing's or checklist's JSON.
 // - Any other markdown file is a page titled by its front matter's `title` or its file name
 //   (a first `# Title` line that repeats it is dropped). Its parent is the file beside its
 //   folder: `A/B.md` goes under `A.md`; a folder with no such file is passed through.
@@ -12,7 +12,7 @@
 // - Links to items in the import, as app paths (`/app/wiki/<id>`, `?doc=<id>`) or as relative
 //   `.md` links, are pointed at the new items.
 
-import type { BodyType } from '$shared/types/body-types';
+import { asBodyType, type BodyType } from '$shared/types/body-types';
 import type { ImportedKind } from '$shared/types/import';
 import { parseEntityPath } from '$shared/utils/entity';
 
@@ -120,13 +120,11 @@ export const readFrontMatter = (text: string): FrontMatter => {
   return { fields, body: text.slice(match[0].length) };
 };
 
-/** The JSON in a `remry-sheet` or `remry-drawing` fence, or the body as it is. */
+/** The JSON in a `remry-sheet`, `remry-drawing` or `remry-checklist` fence, or the body as it is. */
 const fencedBody = (body: string, bodyType: BodyType): string => {
   const match = new RegExp(`^\\s*(~{3,}|\`{3,})remry-${bodyType}[ \\t]*\\r?\\n([\\s\\S]*?)\\r?\\n\\1[ \\t]*\\s*$`).exec(body);
   return match ? match[2]! : body.trim();
 };
-
-const asBody = (value: string | undefined): BodyType => (value === 'sheet' || value === 'drawing' ? value : 'doc');
 
 const KINDS: Readonly<Record<string, ImportedKind>> = { page: 'PAGE', doc: 'DOC', project: 'PROJECT' };
 
@@ -154,7 +152,7 @@ const parseFile = (path: string, text: string): Parsed => {
   const { fields, body } = readFrontMatter(text);
   const kind = fields['remry'] ? KINDS[fields['type'] ?? ''] : undefined;
   if (kind) {
-    const bodyType = kind === 'PROJECT' ? 'doc' : asBody(fields['bodyType']);
+    const bodyType = kind === 'PROJECT' ? 'doc' : asBodyType(fields['bodyType']);
     const remryId = fields['id']?.trim() || null;
     return {
       key: remryId ?? `file:${path}`,

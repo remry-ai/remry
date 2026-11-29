@@ -9,7 +9,7 @@ import { createProject, deleteProject, getProject, listProjects, updateProject }
 import { addCheckIn, addGoalProject, createGoal, getGoal, listGoals, updateGoal } from '../../src/api/goal/operations';
 import { createPage, deletePage, getPage, updatePage, uploadPageImage } from '../../src/api/page/operations';
 import { setSyncPrompt } from '../../src/api/attached/sync/operations';
-import { addDoc, getDoc, removeDoc, updateDoc, uploadDocImage } from '../../src/api/attached/doc/operations';
+import { addDoc, addDocWithContent, getDoc, removeDoc, updateDoc, uploadDocImage } from '../../src/api/attached/doc/operations';
 import { addNote, listNotes } from '../../src/api/attached/note/operations';
 import { addRelation, listRelationsForEntity } from '../../src/api/relation/operations';
 import { TEST_NOTEBOOK } from './test-notebooks';
@@ -179,6 +179,43 @@ describe('spreadsheet pages', () => {
     const converted = await getPage(reg, blank.value.id);
     expect(converted.ok && converted.value.bodyType).toBe('sheet');
     expect(converted.ok && JSON.parse(converted.value.content).columns).toHaveLength(5);
+  });
+});
+
+describe('checklist pages and docs', () => {
+  const reg = getRegistry(TEST_NOTEBOOK);
+
+  it('stores a checklist, indexes its items and refuses one that is not', async () => {
+    const page = await createPage(reg, { title: 'Groceries', bodyType: 'checklist', content: JSON.stringify({ items: ['Oat milk', { text: 'Sourdough', done: true }] }) });
+    if (!page.ok) throw page.error;
+    const detail = await getPage(reg, page.value.id);
+    expect(detail.ok && detail.value.bodyType).toBe('checklist');
+    expect(detail.ok && JSON.parse(detail.value.content)).toEqual({ version: 1, items: [{ text: 'Oat milk', done: false }, { text: 'Sourdough', done: true }] });
+
+    // The index holds the items' text, not the JSON.
+    const indexed = await reg.prisma.$queryRawUnsafe<{ body: string }[]>("SELECT body FROM search_index WHERE entity_type = 'PAGE' AND entity_id = ?", page.value.id);
+    expect(indexed[0]?.body).toBe('Oat milk Sourdough');
+
+    const bad = await updatePage(reg, page.value.id, { content: '- [ ] Milk' });
+    expect(!bad.ok && bad.error.message).toMatch(/checklist content/);
+    const toSheet = await updatePage(reg, page.value.id, { bodyType: 'sheet' });
+    expect(!toSheet.ok && toSheet.error.message).toMatch(/already has content as a checklist/);
+
+    // An empty document can become a checklist, which starts with no items.
+    const blank = await createPage(reg, { title: 'Packing' });
+    if (!blank.ok) throw blank.error;
+    expect((await updatePage(reg, blank.value.id, { bodyType: 'checklist' })).ok).toBe(true);
+    const converted = await getPage(reg, blank.value.id);
+    expect(converted.ok && JSON.parse(converted.value.content)).toEqual({ version: 1, items: [] });
+  });
+
+  it('indexes a checklist doc the same way', async () => {
+    const project = await createProject(reg, { name: 'Camping trip' });
+    if (!project.ok) throw project.error;
+    const doc = await addDocWithContent(reg, 'PROJECT', project.value.id, { title: 'Gear', bodyType: 'checklist', content: '{"items":["Tent","Headtorch"]}' });
+    if (!doc.ok) throw doc.error;
+    const indexed = await reg.prisma.$queryRawUnsafe<{ body: string }[]>("SELECT body FROM search_index WHERE entity_type = 'DOC' AND entity_id = ?", doc.value.id);
+    expect(indexed[0]?.body).toBe('Tent Headtorch');
   });
 });
 

@@ -18,7 +18,7 @@
   import BodyView from '$lib/doc/BodyView.svelte';
   import SheetActions from '$lib/doc/SheetActions.svelte';
   import { SheetControl } from '$lib/doc/sheet-control.svelte';
-  import { BODY_LABELS, isGridOrDrawing, type GridOrDrawing } from '$shared/types/body-types';
+  import { BODY_LABELS, isStructuredBody, type StructuredBody } from '$shared/types/body-types';
   import InlinePicker from '$lib/ui/InlinePicker.svelte';
   import ConfirmButton from '$lib/ui/ConfirmButton.svelte';
   import EmptyState from '$lib/ui/EmptyState.svelte';
@@ -215,7 +215,7 @@
   const drawingTitle = $derived(drawingAllowance ? drawingAllowanceNote(drawingAllowance) ?? undefined : undefined);
 
   let sheetError = $state('');
-  const handleMakeBody = async (bodyType: GridOrDrawing) => {
+  const handleMakeBody = async (bodyType: StructuredBody) => {
     sheetError = '';
     const outcome = await submit(() => trpc().page.update.mutate({ id: wikiPage.id, bodyType }));
     if (!outcome.ok) {
@@ -321,7 +321,7 @@
       <!-- Not a sync page: its links on one line all the same, as on a doc, with Add link and Make sync page. -->
       <SourceLinks links={sourceLinks} onAdd={wikiPage.archivedAt ? undefined : handleAddLink} onUploadFile={uploadSource} onMakeSync={canMakeSync ? () => { makingSync = true; } : undefined} makeSyncLabel="Make sync page" />
     {/if}
-    {#if isGridOrDrawing(wikiPage.bodyType)}
+    {#if isStructuredBody(wikiPage.bodyType)}
       <section class="section">
         <div class="section-header sticky">
           <h4>{BODY_LABELS[wikiPage.bodyType]}</h4>
@@ -385,6 +385,7 @@
           <EmptyState message="This page is empty.">
             <button type="button" class="btn sm" onclick={startEditing}>Write it</button>
             <button type="button" class="btn ghost sm" onclick={() => handleMakeBody('sheet')}>Make it a spreadsheet</button>
+            <button type="button" class="btn ghost sm" onclick={() => handleMakeBody('checklist')}>Make it a checklist</button>
             <button type="button" class="btn ghost sm" onclick={() => handleMakeBody('drawing')} title={drawingTitle}>Make it a drawing<ProIcon show={!!drawingAllowance && !drawingAllowance.canAdd} /></button>
           </EmptyState>
           {#if sheetError}<p class="form-error">{sheetError}</p>{/if}

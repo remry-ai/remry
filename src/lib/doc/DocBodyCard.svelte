@@ -1,8 +1,9 @@
 <script lang="ts">
-  // An open doc that's a spreadsheet or a drawing, built like a document's DocEditor from the
+  // An open doc that's a spreadsheet, a drawing or a checklist, built like a document's DocEditor from the
   // same parts: DocTitle (tag, title, rename), its links, DocBar (Export, its actions, ×),
   // then the body exactly as a wiki page shows it (BodyView). A spreadsheet's bar has Full screen
-  // and Save (SheetActions) before the ×, where a document has its Save.
+  // and Save (SheetActions) before the ×, where a document has its Save; a checklist saves each
+  // change, so it has nothing there.
   import type { Snippet } from 'svelte';
   import PencilIcon from '$lib/ui/PencilIcon.svelte';
   import BodyView from './BodyView.svelte';
@@ -12,11 +13,11 @@
   import { SheetControl } from './sheet-control.svelte';
   import { goto } from '$app/navigation';
   import { isEmptyBody } from '$shared/utils/body';
-  import type { GridOrDrawing } from '$shared/types/body-types';
+  import type { StructuredBody } from '$shared/types/body-types';
 
   interface Props {
     readonly title: string;
-    readonly bodyType: GridOrDrawing;
+    readonly bodyType: StructuredBody;
     readonly content: string;
     /** False when what it's on is archived: it shows but doesn't edit. */
     readonly editable: boolean;
@@ -60,7 +61,7 @@
       {#snippet actions()}
         {#if bodyType === 'sheet'}
           <SheetActions control={sheet} {editable} />
-        {:else}
+        {:else if bodyType === 'drawing'}
           <button type="button" class="btn icon sm" aria-label="{editable ? 'Edit' : 'Open'} the drawing {title}" title={editable ? 'Edit drawing' : 'Open full screen'} onclick={() => { drawingOpen = true; }}><PencilIcon /></button>
         {/if}
       {/snippet}

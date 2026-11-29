@@ -62,7 +62,7 @@ To retire a notebook, move its folder out of `Notebooks/` yourself.
 | `GROUP` | a team, department, family or friend group: its `kind` is one of the notebook's group kinds (`groupKind.list`); a person can be in many, but in only one group of an exclusive kind such as DEPARTMENT |
 | `PROJECT` | free-text `status`, sub-projects via `parentId`, three-point estimates, an owner |
 | `GOAL` | work notebooks only; an owner (none = the whole notebook), `period` like `2026-H2`, `unit`/`baseline`/`target`, sub-goals, check-ins |
-| `PAGE` | the wiki: a markdown document or a spreadsheet (`bodyType sheet`), in a page tree via `parentId` |
+| `PAGE` | the wiki: a markdown document, a spreadsheet (`bodyType sheet`), a drawing (`drawing`) or a checklist (`checklist`), in a page tree via `parentId` |
 
 Notes, docs, todos, links, tags, comments and emoji attach to any of these through `entityType` +
 `entityId` — with one exception: **docs don't attach to a `PAGE`**, because a page's own `content`

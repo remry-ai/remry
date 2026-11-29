@@ -14,6 +14,13 @@ describe('prepareContent', () => {
     expect(prepared.ok && JSON.parse(prepared.value)).toEqual({ version: 1, columns: [{ title: 'A' }, { title: 'B' }], data: [['x', '']], values: [['x', '']] });
   });
 
+  it('stores a checklist normalised', () => {
+    const prepared = prepareContent('checklist', '{"items":["Milk",{"text":"Eggs","done":true}]}');
+    expect(prepared.ok && JSON.parse(prepared.value)).toEqual({ version: 1, items: [{ text: 'Milk', done: false }, { text: 'Eggs', done: true }] });
+    const refused = prepareContent('checklist', '# Groceries');
+    expect(!refused.ok && refused.error.message).toMatch(/checklist content: invalid JSON/);
+  });
+
   it('refuses a sheet that is not one', () => {
     const prepared = prepareContent('sheet', '# Hello');
     expect(!prepared.ok && prepared.error.message).toMatch(/sheet content: invalid JSON/);
@@ -26,6 +33,9 @@ describe('isEmptyBody', () => {
     expect(isEmptyBody('doc', 'x')).toBe(false);
     expect(isEmptyBody('sheet', JSON.stringify(emptySheet()))).toBe(true);
     expect(isEmptyBody('sheet', '{"columns":[{"title":"A"}],"data":[[""],["1"]]}')).toBe(false);
+    expect(isEmptyBody('checklist', '')).toBe(true);
+    expect(isEmptyBody('checklist', '{"items":[]}')).toBe(true);
+    expect(isEmptyBody('checklist', '{"items":["Milk"]}')).toBe(false);
   });
 });
 

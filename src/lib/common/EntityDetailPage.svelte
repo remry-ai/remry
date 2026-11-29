@@ -15,7 +15,7 @@
   import { hasPro } from '$lib/license/pro';
   import DocEditor from '$lib/common/DocEditor.svelte';
   import DocBodyCard from '$lib/doc/DocBodyCard.svelte';
-  import { BODY_LABELS, isGridOrDrawing, type BodyType } from '$shared/types/body-types';
+  import { BODY_LABELS, isStructuredBody, type BodyType } from '$shared/types/body-types';
   import { isEmptyBody } from '$shared/utils/body';
   import MarkdownRenderer from '$lib/common/MarkdownRenderer.svelte';
   import { printUrl } from '$lib/doc/print-options';
@@ -599,7 +599,7 @@
       </div>
     {/if}
 
-    {#if activeDoc && isGridOrDrawing(activeBodyType)}
+    {#if activeDoc && isStructuredBody(activeBodyType)}
       {#key activeDoc.id}
       <DocBodyCard
         title={activeDoc.title}

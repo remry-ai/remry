@@ -4,6 +4,7 @@
 import type { EntityType, RelatableType } from './enums';
 import type { RelationGroup } from './relations';
 import type { LastSync, SyncNeed } from './sync-now';
+import type { BodyType } from './body-types';
 
 /** What the index holds rows for. GOAL_CHECKIN is a goal check-in's comment; it opens on its goal. */
 export const SEARCH_TYPES = [
@@ -73,8 +74,8 @@ export interface RecallTodo {
 export interface RecallDoc {
   readonly id: string;
   readonly title: string;
-  /** A document, a spreadsheet or a drawing. */
-  readonly bodyType: 'doc' | 'sheet' | 'drawing';
+  /** A document, a spreadsheet, a drawing or a checklist. */
+  readonly bodyType: BodyType;
   /** The start of the content (a spreadsheet's or drawing's text); `doc.get` returns all of it. */
   readonly excerpt: string;
   /** Set on the entity's sync doc: what to pull from its sources (its links marked `syncSource`). */

@@ -10,8 +10,8 @@
 //   project ends with links to what's exported under it.
 // - `remry`: the text as Remry stores it, to read back into Remry: front matter naming the
 //   item (type, id, title, body type, parent, a project's status, a sync prompt), the body
-//   untouched (chart and mermaid blocks, table widths, app links), a spreadsheet or drawing as
-//   its JSON in a `remry-sheet` / `remry-drawing` fence.
+//   untouched (chart and mermaid blocks, table widths, app links), a spreadsheet, drawing or
+//   checklist as its JSON in a `remry-sheet` / `remry-drawing` / `remry-checklist` fence.
 //
 // In both, an image stored in the notebook (`storage://…` or `/files/…`) is copied into
 // `images/` and linked relatively, so the archive holds everything it shows; an outside image

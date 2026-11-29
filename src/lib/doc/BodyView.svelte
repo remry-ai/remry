@@ -1,15 +1,16 @@
 <script lang="ts">
-  // A spreadsheet's or drawing's body, the same on a wiki page and in a doc: the grid, saving
-  // itself (SheetEditor), or the drawing's picture (DrawingImage), which zooms it, with a pencil
+  // A spreadsheet's, drawing's or checklist's body, the same on a wiki page and in a doc: the
+  // grid, saving itself (SheetEditor), the checklist, saving each change (ChecklistEditor), or the drawing's picture (DrawingImage), which zooms it, with a pencil
   // that opens the full-screen editor (DrawingEditor, loaded only then). An empty drawing can also start from an
   // excalidraw.com share link. The holder's header opens the editor through `drawingOpen`.
   import SheetEditor from '$lib/page/components/SheetEditor.svelte';
   import DrawingImage from '$lib/drawing/DrawingImage.svelte';
-  import type { GridOrDrawing } from '$shared/types/body-types';
+  import ChecklistEditor from '$lib/checklist/ChecklistEditor.svelte';
+  import type { StructuredBody } from '$shared/types/body-types';
   import type { SheetControl } from './sheet-control.svelte';
 
   interface Props {
-    readonly bodyType: GridOrDrawing;
+    readonly bodyType: StructuredBody;
     readonly content: string;
     readonly title: string;
     /** False when archived: it shows but doesn't edit. */
@@ -38,6 +39,8 @@
 
 {#if bodyType === 'sheet'}
   <SheetEditor {content} {editable} {onSave} {title} control={sheetControl} />
+{:else if bodyType === 'checklist'}
+  <ChecklistEditor {content} {editable} {onSave} {title} />
 {:else}
   <DrawingImage {content} {title} readOnly={!editable} onOpen={() => { drawingOpen = true; }} onImportLink={editable ? onImportLink : undefined} />
   {#if drawingOpen}

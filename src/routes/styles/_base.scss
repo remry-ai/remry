@@ -57,6 +57,13 @@ a {
   table { font-size: var(--fs-md); line-height: 1.5; }
 }
 
+// A task list (`- [x] Milk`, a checklist's print and peek) shows its boxes, not bullets as well.
+.md-rendered li:has(> input[type="checkbox"]:first-child) {
+  list-style: none;
+  margin-left: calc(-1 * var(--sp-5));
+  input { margin: 0 var(--sp-2) 0 0; }
+}
+
 // Links in written content (docs, notes, descriptions, Claude's answers) stand out from the
 // text: the link colour, always underlined. Names in lists and tables keep the plain style.
 .md-rendered a {

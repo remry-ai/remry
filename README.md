@@ -142,8 +142,8 @@ mostly for reading, in a browser pane beside Claude or as a desktop app.
   todos and notes in the panel on the right, finished todos under Done.
 - **Find anything:** press ⌘K and type a name. `/search budget review` searches the full text, and
   with Remry Pro, `/ask who owns billing?` asks your local Claude and answers with links.
-- **Docs and pages:** text with charts, a spreadsheet, or an Excalidraw drawing, on any person, team,
-  project or goal.
+- **Docs and pages:** text with charts, a spreadsheet, an Excalidraw drawing, or a checklist (a grocery
+  or packing list to tick off), on any person, team, project or goal.
 - **Ask about this page** (Remry Pro): the side panel's Chat tab asks your local Claude about the
   page you're on.
 
