@@ -2,9 +2,18 @@
   // A checklist's body (bodyType 'checklist'), the same on a wiki page and in a doc: its items,
   // each ticked by clicking it, moved with ↑ and ↓ (as the Docs list's), renamed with the pencil
   // and removed with the trash can; "Add an item" below (a pasted list adds a line each); and
-  // "Uncheck all" and "Clear checked", so a grocery list can be used again. Every change saves at once, one save after another, so
-  // ticking items in a hurry never loses one.
+  // "Uncheck all" and "Clear checked", so a grocery list can be used again. An item can link to a
+  // person, group, project, goal or wiki page: it's then an EntityRow, its text a link with the
+  // peek beside it ("Add a link", or the pencil's "Link…", picks one with a SearchPicker). Every
+  // change saves at once, one save after another, so ticking items in a hurry never loses one.
   import { tick } from 'svelte';
+  import EntityRow from '$lib/ui/EntityRow.svelte';
+  import SearchPicker from '$lib/ui/SearchPicker.svelte';
+  import { model } from '$lib/stores/notebook-model';
+  import { trpc } from '$shared/trpc/client';
+  import { loadEntityOptions, type EntityOption } from '$shared/trpc/load-entity-options';
+  import { RELATABLE_TYPES } from '$shared/types/enums';
+  import { ENTITY_SEARCH_SCOPES, entityPath, parseTypedIdValue } from '$shared/utils/entity';
   import ConfirmButton from '$lib/ui/ConfirmButton.svelte';
   import EmptyState from '$lib/ui/EmptyState.svelte';
   import PencilIcon from '$lib/ui/PencilIcon.svelte';
@@ -125,43 +134,113 @@
     if (next === rows) return;
     change([...next]);
     await tick();
-    const button = (dir: string) => listEl?.querySelector<HTMLButtonElement>(`[data-row="${id}"] [data-move="${dir}"]`);
+    const button = (dir: string) => listEl?.querySelector<HTMLButtonElement>(`[data-item="${id}"][data-move="${dir}"]`);
     const pressed = button(step < 0 ? 'up' : 'down');
     (pressed && !pressed.disabled ? pressed : button(step < 0 ? 'down' : 'up'))?.focus();
   };
+
+  // Linking: a SearchPicker over the notebook's people, groups, projects, goals and pages, loaded
+  // the first time it opens. In a row it links that item; under the list it adds a linked one.
+  let picking = $state<{ readonly rowId: number | null } | null>(null);
+  let options = $state<readonly EntityOption[]>([]);
+  let optionsLoading = $state(false);
+  let optionsLoaded = false;
+  const shown = $derived(options.filter((o) => $model.shows(o.scope)));
+  const scopes = $derived(ENTITY_SEARCH_SCOPES.filter((scope) => $model.shows(scope.id)));
+
+  const openPicker = async (rowId: number | null) => {
+    picking = { rowId };
+    if (optionsLoaded) return;
+    optionsLoading = true;
+    try {
+      options = await loadEntityOptions(trpc());
+      optionsLoaded = true;
+    } catch (e: unknown) {
+      error = errorMessage(e);
+    } finally {
+      optionsLoading = false;
+    }
+  };
+
+  const pickLink = (value: string) => {
+    const target = picking;
+    const parsed = parseTypedIdValue(value, RELATABLE_TYPES);
+    picking = null;
+    if (!target || !parsed) return;
+    const href = entityPath(parsed.type, parsed.id);
+    if (target.rowId === null) {
+      const text = (options.find((o) => o.id === value)?.name ?? '').slice(0, CHECKLIST_LIMITS.text);
+      if (text) change([...rows, { text, done: false, href, id: nextId++ }].slice(0, CHECKLIST_LIMITS.items));
+      return;
+    }
+    change(rows.map((r) => (r.id === target.rowId ? { ...r, href } : r)));
+  };
+
+  // From the pencil's text box: its buttons keep the box from losing focus first (which would
+  // close it under the click), then save the text as leaving it would.
+  const keepFocus = (e: MouseEvent) => e.preventDefault();
+  const linkFromEdit = (id: number) => {
+    commitEdit();
+    void openPicker(id);
+  };
+  const unlinkFromEdit = (id: number) => {
+    commitEdit();
+    change(rows.map((r) => (r.id === id ? { text: r.text, done: r.done, id: r.id } : r)));
+  };
 </script>
+
+{#snippet box(row: Row)}
+  <input type="checkbox" class="check" checked={row.done} disabled={!editable} onchange={() => toggle(row.id)} aria-label={row.href ? `Done: ${row.text}` : undefined} />
+{/snippet}
+
+{#snippet rowActions(row: Row, i: number)}
+  <!-- Two groups, set apart: moving it, then removing or changing it. -->
+  <span class="action-groups">
+    {#if rows.length > 1}
+      <span class="row-actions">
+        <button type="button" class="btn icon sm" data-item={row.id} data-move="up" onclick={() => move(row.id, -1)} disabled={i === 0} title="Move up" aria-label="Move {row.text} up">↑</button>
+        <button type="button" class="btn icon sm" data-item={row.id} data-move="down" onclick={() => move(row.id, 1)} disabled={i === rows.length - 1} title="Move down" aria-label="Move {row.text} down">↓</button>
+      </span>
+    {/if}
+    <span class="row-actions">
+      <ConfirmButton label="Remove {row.text}" variant="delete" onConfirm={() => remove(row.id)} />
+      <button type="button" class="btn icon sm" aria-label="Edit {row.text}" title="Edit item" onclick={() => startEdit(row)}><PencilIcon /></button>
+    </span>
+  </span>
+{/snippet}
+
+{#snippet picker(label: string)}
+  <SearchPicker {label} options={shown} {scopes} loading={optionsLoading} onPick={pickLink} onCancel={() => { picking = null; }} placeholder="Find a person, project or page…" />
+{/snippet}
 
 <div class="checklist">
   {#if rows.length > 0}
     <ProgressBar value={done / rows.length} tone={done === rows.length ? 'success' : 'accent'} label="{done} of {rows.length} done" />
     <ul class="list" aria-label={title} bind:this={listEl}>
       {#each rows as row, i (row.id)}
-        <li class="list-row" data-row={row.id}>
-          {#if editingId === row.id}
+        {#if picking?.rowId === row.id}
+          <li class="list-row picking">{@render picker(`Link “${row.text}” to`)}</li>
+        {:else if editingId === row.id}
+          <li class="list-row">
             <input type="checkbox" class="check" checked={row.done} disabled aria-label={row.text} />
             <input class="grow sm quiet" type="text" bind:value={editDraft} onblur={commitEdit} onkeydown={handleEditKeydown} maxlength={CHECKLIST_LIMITS.text} use:focusOnMount aria-label="Item text" />
-          {:else}
+            <button type="button" class="btn ghost sm" onmousedown={keepFocus} onclick={() => linkFromEdit(row.id)}>{row.href ? 'Change link' : 'Link…'}</button>
+            {#if row.href}<button type="button" class="btn ghost sm" onmousedown={keepFocus} onclick={() => unlinkFromEdit(row.id)}>Unlink</button>{/if}
+          </li>
+        {:else if row.href}
+          <EntityRow href={row.href} label={row.text} wrap linkClass={row.done ? 'item-link item-done' : 'item-link'}>
+            {#snippet lead()}{@render box(row)}{/snippet}
+            {#snippet actions()}{#if editable}{@render rowActions(row, i)}{/if}{/snippet}
+          </EntityRow>
+        {:else}
+          <li class="list-row">
             <label class="grow item" class:done={row.done}>
-              <input type="checkbox" class="check" checked={row.done} disabled={!editable} onchange={() => toggle(row.id)} />
+              {@render box(row)}
               <span>{row.text}</span>
             </label>
-            {#if editable}
-              <!-- Two groups, set apart: moving it, then removing or changing it. -->
-              <span class="action-groups">
-                {#if rows.length > 1}
-                  <span class="row-actions">
-                    <button type="button" class="btn icon sm" data-move="up" onclick={() => move(row.id, -1)} disabled={i === 0} title="Move up" aria-label="Move {row.text} up">↑</button>
-                    <button type="button" class="btn icon sm" data-move="down" onclick={() => move(row.id, 1)} disabled={i === rows.length - 1} title="Move down" aria-label="Move {row.text} down">↓</button>
-                  </span>
-                {/if}
-                <span class="row-actions">
-                  <ConfirmButton label="Remove {row.text}" variant="delete" onConfirm={() => remove(row.id)} />
-                  <button type="button" class="btn icon sm" aria-label="Edit {row.text}" title="Edit item" onclick={() => startEdit(row)}><PencilIcon /></button>
-                </span>
-              </span>
-            {/if}
-          {/if}
-        </li>
+            {#if editable}{@render rowActions(row, i)}{/if}
+          </li>
+        {/if}
       {/each}
     </ul>
   {:else}
@@ -169,10 +248,15 @@
   {/if}
 
   {#if editable}
-    <form class="toolbar" onsubmit={(e: SubmitEvent) => { e.preventDefault(); add(); }}>
-      <input type="text" class="sm grow quiet" bind:value={draft} onpaste={handlePaste} maxlength={CHECKLIST_LIMITS.text} placeholder="Add an item" aria-label="Add an item to {title}" />
-      <button type="submit" class="btn sm" disabled={!draft.trim()}>Add</button>
-    </form>
+    {#if picking?.rowId === null}
+      {@render picker('Add a link to')}
+    {:else}
+      <form class="toolbar" onsubmit={(e: SubmitEvent) => { e.preventDefault(); add(); }}>
+        <input type="text" class="sm grow quiet" bind:value={draft} onpaste={handlePaste} maxlength={CHECKLIST_LIMITS.text} placeholder="Add an item" aria-label="Add an item to {title}" />
+        <button type="submit" class="btn sm" disabled={!draft.trim()}>Add</button>
+        <button type="button" class="btn ghost sm" title="Add an item that links to a person, group, project, goal or page" onclick={() => openPicker(null)}>Add a link</button>
+      </form>
+    {/if}
     {#if done > 0}
       <div class="toolbar">
         <button type="button" class="btn ghost sm" onclick={uncheckAll}>Uncheck all</button>
@@ -202,6 +286,19 @@
     text-decoration: line-through;
   }
   .grow { flex: 1; min-width: 0; }
+  // A linked item is EntityRow's title link, told apart from a plain item by a faint dotted
+  // underline; ticked, it reads as a ticked item does.
+  .checklist :global(a.item-link) {
+    text-decoration: underline dotted var(--border-strong);
+    text-underline-offset: 3px;
+    &:hover { text-decoration-color: var(--text-3); }
+  }
+  .checklist :global(a.item-done) {
+    color: var(--text-3);
+    text-decoration: line-through;
+  }
+  // The picker in a row takes the row's width, its results below it.
+  .picking { display: block; padding: var(--sp-1) 0; }
   .action-groups {
     display: flex;
     align-items: center;

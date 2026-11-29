@@ -43,3 +43,16 @@ describe('moveItem', () => {
   });
 });
 
+
+describe('linked items in the editor', () => {
+  it('reads a pasted markdown link to a Remry item as a linked item', () => {
+    expect(splitNewItems('- [ ] [Ask Alice](http://localhost:7369/app/people/p1?notebook=home&open=app)\n- [Shop](https://example.com)')).toEqual([
+      { text: 'Ask Alice', done: false, href: '/app/people/p1' },
+      { text: '[Shop](https://example.com)', done: false }
+    ]);
+  });
+
+  it('saves the link with the item', () => {
+    expect(checklistJson([{ text: 'Ask Alice', done: false, href: '/app/people/p1' }])).toBe('{"version":1,"items":[{"text":"Ask Alice","done":false,"href":"/app/people/p1"}]}');
+  });
+});

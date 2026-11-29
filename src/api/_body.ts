@@ -6,7 +6,7 @@ import { validateChartBlocks } from '$shared/types/charts';
 import { asBodyType, BODY_NAMES, type BodyType } from '$shared/types/body-types';
 import { parseSheetContent } from '$shared/utils/sheet';
 import { parseDrawingContent } from '$shared/utils/drawing';
-import { parseChecklistContent } from '$shared/utils/checklist';
+import { checklistToMarkdown, parseChecklistContent, readChecklistContent } from '$shared/utils/checklist';
 import { isEmptyBody } from '$shared/utils/body';
 import { refuseBlobUrls } from '$api/_images';
 
@@ -74,8 +74,14 @@ export const planBodyUpdate = (
   return content.ok ? ok({ bodyType, typeChanged, content: content.value }) : err(content.error);
 };
 
-/** The text whose links become mentions and whose images are kept: a document's; a spreadsheet, drawing or checklist has none. */
-export const linkedText = (bodyType: BodyType, content: string): string => (bodyType === 'doc' ? content : '');
+/**
+ * The text whose links become mentions and whose images are kept: a document's; a checklist's
+ * as its task list, whose linked items are links (and no images); a spreadsheet or drawing has none.
+ */
+export const linkedText = (bodyType: BodyType, content: string): string => {
+  if (bodyType === 'doc') return content;
+  return bodyType === 'checklist' ? checklistToMarkdown(readChecklistContent(content)) : '';
+};
 
 /**
  * Refuses what only a document can do (Sync now, writing it from a file) for a spreadsheet,

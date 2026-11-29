@@ -137,11 +137,14 @@ export const createPage = async (
       content: content.value
     }
   });
-  if (linkedText(bodyType, content.value)) {
+  if (bodyType === 'doc' && content.value) {
     // Text from a doc (a doc turned into a page) keeps its images: they're copied here.
     const adopted = await adoptForeignImages(reg, `pages/${row.id}`, content.value);
     if (adopted !== content.value) await reg.prisma.page.update({ where: { id: row.id }, data: { content: adopted } });
     await syncMentions(reg, { entityType: 'PAGE', entityId: row.id }, adopted);
+  } else if (linkedText(bodyType, content.value)) {
+    // A checklist's linked items are its mentions.
+    await syncMentions(reg, { entityType: 'PAGE', entityId: row.id }, linkedText(bodyType, content.value));
   }
   return ok({ id: row.id, path: entityPath('PAGE', row.id) });
 };
@@ -192,7 +195,8 @@ export const updatePage = async (
       ...(content !== undefined && { content })
     }
   });
-  // A sheet or drawing links nothing and shows no images, so switching to one clears the page's mentions.
+  // A sheet or drawing links nothing and shows no images, so switching to one clears the page's mentions;
+  // a checklist's mentions are its linked items.
   if (content !== undefined) {
     await syncMentions(reg, { entityType: 'PAGE', entityId: id }, linkedText(bodyType, content));
     await tidyEditorImages(reg, `pages/${id}`, linkedText(bodyType, content));

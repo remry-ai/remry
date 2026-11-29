@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { checklistProgress, checklistToMarkdown, isEmptyChecklist, parseChecklistContent, readChecklistContent } from '../checklist';
+import { checklistHref, checklistProgress, checklistToMarkdown, isEmptyChecklist, parseChecklistContent, readChecklistContent } from '../checklist';
 
 describe('parseChecklistContent', () => {
   it('reads items as objects or bare text, and drops blank ones', () => {
@@ -48,5 +48,46 @@ describe('checklist progress', () => {
     expect(checklistProgress(list)).toEqual({ done: 1, total: 2 });
     expect(isEmptyChecklist(list)).toBe(false);
     expect(isEmptyChecklist({ version: 1, items: [] })).toBe(true);
+  });
+});
+
+describe('linked items', () => {
+  it('keep a link to a Remry item as its app path', () => {
+    const parsed = parseChecklistContent({
+      items: [
+        { text: 'Ask Alice', href: 'http://localhost:7369/app/people/p1?notebook=home&open=app' },
+        { text: 'Read the plan', href: '/app/projects/pr1?doc=d1' },
+        '[Garden](/app/wiki/w1)',
+        'Milk'
+      ]
+    });
+    expect(parsed.ok && parsed.value.items).toEqual([
+      { text: 'Ask Alice', done: false, href: '/app/people/p1' },
+      { text: 'Read the plan', done: false, href: '/app/projects/pr1?doc=d1' },
+      { text: 'Garden', done: false, href: '/app/wiki/w1' },
+      { text: 'Milk', done: false }
+    ]);
+  });
+
+  it('refuse a link to anything else, saying what a link must be', () => {
+    const outside = parseChecklistContent({ items: [{ text: 'Shop', href: 'https://example.com/x' }] });
+    expect(!outside.ok && outside.error.message).toMatch(/items\.0\.href must link to a Remry item, like \/app\/people\/<id>/);
+    const markdown = parseChecklistContent({ items: ['[Shop](https://example.com/x)'] });
+    expect(!markdown.ok && markdown.error.message).toMatch(/items\.0 is a markdown link that must link to a Remry item/);
+  });
+
+  it('write a linked item as a link in the task list', () => {
+    const list = { version: 1 as const, items: [{ text: 'Ask Alice', done: true, href: '/app/people/p1' }, { text: 'Milk', done: false }] };
+    expect(checklistToMarkdown(list)).toBe('- [x] [Ask Alice](/app/people/p1)\n- [ ] Milk');
+  });
+});
+
+describe('checklistHref', () => {
+  it('is the app path of a Remry link, or null', () => {
+    expect(checklistHref('/app/goals/g1')).toBe('/app/goals/g1');
+    expect(checklistHref('http://127.0.0.1:5173/app/groups/t1?open=app')).toBe('/app/groups/t1');
+    expect(checklistHref('/app/projects/p1?doc=new')).toBe('/app/projects/p1');
+    expect(checklistHref('https://example.com/app/people/p1')).toBeNull();
+    expect(checklistHref('Milk')).toBeNull();
   });
 });

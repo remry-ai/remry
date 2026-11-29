@@ -1,22 +1,30 @@
 // The checklist editor's pure parts: what typing or pasting into "Add an item" adds, and the
 // JSON it saves. Used by ChecklistEditor.
 
-import type { ChecklistItem } from '$shared/utils/checklist';
+import { checklistHref, markdownItemLink, type ChecklistItem } from '$shared/utils/checklist';
 
 // A list marker or task box pasted with the text: "- [ ] ", "* ", "1. ", "• ".
 const MARKER = /^\s*(?:[-*+•]|\d+[.)])?\s*(?:\[[ xX]\]\s*)?/;
+
+// A line that's a markdown link to a Remry item, `[Alice](/app/people/<id>)`, is a linked item;
+// any other markdown link stays as typed.
+const withLink = (item: ChecklistItem): ChecklistItem => {
+  const linked = markdownItemLink(item.text);
+  const href = linked ? checklistHref(linked.href) : null;
+  return linked && href ? { ...item, text: linked.text, href } : item;
+};
 
 /** The items in what was typed or pasted: one per line, list markers and blank lines dropped. */
 export const splitNewItems = (input: string): readonly ChecklistItem[] =>
   input
     .split(/\r?\n/)
     .map((line) => ({ line, done: /^\s*(?:[-*+•]|\d+[.)])?\s*\[[xX]\]/.test(line) }))
-    .map(({ line, done }) => ({ text: line.replace(MARKER, '').trim(), done }))
+    .map(({ line, done }) => withLink({ text: line.replace(MARKER, '').trim(), done }))
     .filter((item) => item.text !== '');
 
 /** The checklist's JSON, as stored. */
 export const checklistJson = (items: readonly ChecklistItem[]): string =>
-  JSON.stringify({ version: 1, items: items.map(({ text, done }) => ({ text, done })) });
+  JSON.stringify({ version: 1, items: items.map(({ text, done, href }) => ({ text, done, ...(href && { href }) })) });
 
 /** The list with the item at `from` moved to `to` (clamped to the list); the same list when it doesn't move. */
 export const moveItem = <T>(items: readonly T[], from: number, to: number): readonly T[] => {

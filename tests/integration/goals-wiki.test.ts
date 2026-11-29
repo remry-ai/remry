@@ -209,6 +209,29 @@ describe('checklist pages and docs', () => {
     expect(converted.ok && JSON.parse(converted.value.content)).toEqual({ version: 1, items: [] });
   });
 
+  it('keeps linked items as app paths, and makes them the page\'s mentions', async () => {
+    const goal = await createGoal(reg, { title: 'Checklist link target' });
+    if (!goal.ok) throw goal.error;
+    const page = await createPage(reg, {
+      title: 'Linked list',
+      bodyType: 'checklist',
+      content: JSON.stringify({ items: [{ text: 'Check the goal', href: `http://localhost:7369/app/goals/${goal.value.id}?open=app` }, 'Milk'] })
+    });
+    if (!page.ok) throw page.error;
+    const stored = await getPage(reg, page.value.id);
+    expect(stored.ok && JSON.parse(stored.value.content).items[0]).toEqual({ text: 'Check the goal', done: false, href: `/app/goals/${goal.value.id}` });
+
+    const mentions = () => reg.prisma.relation.findMany({ where: { fromType: 'PAGE', fromId: page.value.id, kind: 'MENTIONS' } });
+    expect((await mentions()).map((m) => m.toId)).toEqual([goal.value.id]);
+
+    // Unlinking the item drops the mention.
+    expect((await updatePage(reg, page.value.id, { content: JSON.stringify({ items: ['Check the goal', 'Milk'] }) })).ok).toBe(true);
+    expect(await mentions()).toEqual([]);
+
+    const outside = await updatePage(reg, page.value.id, { content: JSON.stringify({ items: [{ text: 'Shop', href: 'https://example.com' }] }) });
+    expect(!outside.ok && outside.error.message).toMatch(/must link to a Remry item/);
+  });
+
   it('indexes a checklist doc the same way', async () => {
     const project = await createProject(reg, { name: 'Camping trip' });
     if (!project.ok) throw project.error;

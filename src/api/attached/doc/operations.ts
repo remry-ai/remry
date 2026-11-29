@@ -273,7 +273,7 @@ export const updateDoc = async (
     }
   });
   if (content !== undefined) {
-    // A spreadsheet or drawing has no links or images in its text.
+    // A spreadsheet or drawing has no links or images in its text; a checklist's links are its linked items.
     await syncMentions(reg, { entityType: 'DOC', entityId: id }, linkedText(bodyType, content));
     await tidyEditorImages(reg, `docs/${id}`, linkedText(bodyType, content));
   }

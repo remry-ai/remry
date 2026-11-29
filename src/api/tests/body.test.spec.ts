@@ -65,6 +65,7 @@ describe('linkedText and requireDocument', () => {
   it('treat only a document as text with links, and refuse the rest in one form', () => {
     expect(linkedText('doc', '[x](/app/wiki/1)')).toBe('[x](/app/wiki/1)');
     expect(linkedText('sheet', '{}')).toBe('');
+    expect(linkedText('checklist', '{"items":["Milk",{"text":"Ask Alice","href":"/app/people/p1"}]}')).toBe('- [ ] Milk\n- [ ] [Ask Alice](/app/people/p1)');
     expect(requireDocument('doc', 'doc', 'synced').ok).toBe(true);
     const refused = requireDocument('doc', 'drawing', 'written from a file');
     expect(!refused.ok && refused.error.message).toBe("A drawing doc can't be written from a file.");
