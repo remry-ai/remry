@@ -146,7 +146,7 @@
               <span>{row.text}</span>
             </label>
             {#if editable}
-              <!-- Two groups, set apart: moving it, then changing or removing it. -->
+              <!-- Two groups, set apart: moving it, then removing or changing it. -->
               <span class="action-groups">
                 {#if rows.length > 1}
                   <span class="row-actions">
@@ -155,8 +155,8 @@
                   </span>
                 {/if}
                 <span class="row-actions">
-                  <button type="button" class="btn icon sm" aria-label="Edit {row.text}" title="Edit item" onclick={() => startEdit(row)}><PencilIcon /></button>
                   <ConfirmButton label="Remove {row.text}" variant="delete" onConfirm={() => remove(row.id)} />
+                  <button type="button" class="btn icon sm" aria-label="Edit {row.text}" title="Edit item" onclick={() => startEdit(row)}><PencilIcon /></button>
                 </span>
               </span>
             {/if}
