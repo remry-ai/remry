@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { checklistJson, splitNewItems } from '../checklist-edit';
+import { checklistJson, moveItem, splitNewItems } from '../checklist-edit';
 
 describe('splitNewItems', () => {
   it('adds one item for one line', () => {
@@ -27,3 +27,19 @@ describe('checklistJson', () => {
     expect(checklistJson([{ text: 'Milk', done: true, id: 3 } as never])).toBe('{"version":1,"items":[{"text":"Milk","done":true}]}');
   });
 });
+
+describe('moveItem', () => {
+  it('moves an item up or down', () => {
+    expect(moveItem(['a', 'b', 'c', 'd'], 0, 2)).toEqual(['b', 'c', 'a', 'd']);
+    expect(moveItem(['a', 'b', 'c', 'd'], 3, 1)).toEqual(['a', 'd', 'b', 'c']);
+  });
+
+  it('stops at either end and leaves the list as it is when nothing moves', () => {
+    const list = ['a', 'b', 'c'];
+    expect(moveItem(list, 0, -1)).toBe(list);
+    expect(moveItem(list, 2, 5)).toBe(list);
+    expect(moveItem(list, 1, 9)).toEqual(['a', 'c', 'b']);
+    expect(moveItem(list, 7, 0)).toBe(list);
+  });
+});
+

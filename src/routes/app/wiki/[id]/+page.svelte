@@ -5,11 +5,12 @@
   import ProIcon from '$lib/ui/ProIcon.svelte';
   import { assistantName } from '$lib/stores/assistant';
   import EntityRow from '$lib/ui/EntityRow.svelte';
+  import Menu from '$lib/ui/Menu.svelte';
   import type { PageData } from './$types';
   import { goto, invalidateAll } from '$app/navigation';
   import { page } from '$app/state';
   import { hasPro } from '$lib/license/pro';
-  import { drawingAllowanceNote, type DrawingAllowanceView } from '$lib/license/drawings';
+  import { drawingMenuMarks, type DrawingAllowanceView } from '$lib/license/drawings';
   import { trpc } from '$shared/trpc/client';
   import EntityDetailPage from '$lib/common/EntityDetailPage.svelte';
   import DocEditor from '$lib/common/DocEditor.svelte';
@@ -18,7 +19,7 @@
   import BodyView from '$lib/doc/BodyView.svelte';
   import SheetActions from '$lib/doc/SheetActions.svelte';
   import { SheetControl } from '$lib/doc/sheet-control.svelte';
-  import { BODY_LABELS, isStructuredBody, type StructuredBody } from '$shared/types/body-types';
+  import { BODY_LABELS, BODY_TYPES, isStructuredBody, type StructuredBody } from '$shared/types/body-types';
   import InlinePicker from '$lib/ui/InlinePicker.svelte';
   import ConfirmButton from '$lib/ui/ConfirmButton.svelte';
   import EmptyState from '$lib/ui/EmptyState.svelte';
@@ -209,10 +210,19 @@
     await invalidateAll();
   };
 
-  // Drawings are free up to a number per notebook; past them the button wears the Pro icon and
-  // the server's refusal says why.
+  // Drawings are free up to a number per notebook; past them the server's refusal says why.
   const drawingAllowance = $derived(page.data?.drawingAllowance as DrawingAllowanceView | undefined);
-  const drawingTitle = $derived(drawingAllowance ? drawingAllowanceNote(drawingAllowance) ?? undefined : undefined);
+
+  // An empty page's type menu: Doc (what it is) or another type, as the Docs list's "+" offers;
+  // Drawing says how many free ones are used, and wears the Pro icon once they're gone.
+  const bodyTypeItems = $derived(
+    BODY_TYPES.map((type) => ({
+      label: BODY_LABELS[type],
+      current: type === 'doc',
+      onSelect: () => { if (type !== 'doc') void handleMakeBody(type); },
+      ...(type === 'drawing' && drawingAllowance ? drawingMenuMarks(drawingAllowance) : {})
+    }))
+  );
 
   let sheetError = $state('');
   const handleMakeBody = async (bodyType: StructuredBody) => {
@@ -382,12 +392,15 @@
         {:else if wikiPage.prompt}
           <EmptyState message="Nothing synced yet." />
         {:else}
-          <EmptyState message="This page is empty.">
-            <button type="button" class="btn sm" onclick={startEditing}>Write it</button>
-            <button type="button" class="btn ghost sm" onclick={() => handleMakeBody('sheet')}>Make it a spreadsheet</button>
-            <button type="button" class="btn ghost sm" onclick={() => handleMakeBody('checklist')}>Make it a checklist</button>
-            <button type="button" class="btn ghost sm" onclick={() => handleMakeBody('drawing')} title={drawingTitle}>Make it a drawing<ProIcon show={!!drawingAllowance && !drawingAllowance.canAdd} /></button>
-          </EmptyState>
+          {#if wikiPage.archivedAt}
+            <EmptyState message="This page is empty." />
+          {:else}
+            <!-- An empty page picks its type (a doc until it's written) or is written as a doc. -->
+            <div class="toolbar">
+              <Menu label={BODY_LABELS.doc} items={bodyTypeItems} />
+              <button type="button" class="btn sm ml-auto" onclick={startEditing}>Write it</button>
+            </div>
+          {/if}
           {#if sheetError}<p class="form-error">{sheetError}</p>{/if}
         {/if}
       </section>

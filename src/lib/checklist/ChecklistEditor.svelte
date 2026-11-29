@@ -1,16 +1,17 @@
 <script lang="ts">
   // A checklist's body (bodyType 'checklist'), the same on a wiki page and in a doc: its items,
-  // each ticked by clicking it, renamed with the pencil and removed with the trash can; "Add an
-  // item" below (a pasted list adds a line each); and "Uncheck all" and "Clear checked", so a
-  // grocery list can be used again. Every change saves at once, one save after another, so
+  // each ticked by clicking it, moved with ↑ and ↓ (as the Docs list's), renamed with the pencil
+  // and removed with the trash can; "Add an item" below (a pasted list adds a line each); and
+  // "Uncheck all" and "Clear checked", so a grocery list can be used again. Every change saves at once, one save after another, so
   // ticking items in a hurry never loses one.
+  import { tick } from 'svelte';
   import ConfirmButton from '$lib/ui/ConfirmButton.svelte';
   import EmptyState from '$lib/ui/EmptyState.svelte';
   import PencilIcon from '$lib/ui/PencilIcon.svelte';
   import ProgressBar from '$lib/ui/ProgressBar.svelte';
   import { errorMessage } from '$lib/ui/submit';
   import { readChecklistContent, CHECKLIST_LIMITS, type ChecklistItem } from '$shared/utils/checklist';
-  import { checklistJson, splitNewItems } from './checklist-edit';
+  import { checklistJson, moveItem, splitNewItems } from './checklist-edit';
 
   interface Props {
     /** The checklist's JSON. */
@@ -114,14 +115,28 @@
     else if (e.key === 'Escape') { e.preventDefault(); editingId = null; }
   };
   const focusOnMount = (node: HTMLInputElement) => { node.focus(); node.select(); };
+
+  // ↑ and ↓ move an item one place. The row moves in the list, so the focus goes back to the
+  // button pressed, or to the other one when that's now disabled (the item reached an end).
+  let listEl = $state<HTMLUListElement>();
+  const move = async (id: number, step: -1 | 1) => {
+    const from = rows.findIndex((r) => r.id === id);
+    const next = moveItem(rows, from, from + step);
+    if (next === rows) return;
+    change([...next]);
+    await tick();
+    const button = (dir: string) => listEl?.querySelector<HTMLButtonElement>(`[data-row="${id}"] [data-move="${dir}"]`);
+    const pressed = button(step < 0 ? 'up' : 'down');
+    (pressed && !pressed.disabled ? pressed : button(step < 0 ? 'down' : 'up'))?.focus();
+  };
 </script>
 
 <div class="checklist">
   {#if rows.length > 0}
     <ProgressBar value={done / rows.length} tone={done === rows.length ? 'success' : 'accent'} label="{done} of {rows.length} done" />
-    <ul class="list" aria-label={title}>
-      {#each rows as row (row.id)}
-        <li class="list-row">
+    <ul class="list" aria-label={title} bind:this={listEl}>
+      {#each rows as row, i (row.id)}
+        <li class="list-row" data-row={row.id}>
           {#if editingId === row.id}
             <input type="checkbox" checked={row.done} disabled aria-label={row.text} />
             <input class="grow sm" type="text" bind:value={editDraft} onblur={commitEdit} onkeydown={handleEditKeydown} maxlength={CHECKLIST_LIMITS.text} use:focusOnMount aria-label="Item text" />
@@ -132,6 +147,10 @@
             </label>
             {#if editable}
               <span class="row-actions">
+                {#if rows.length > 1}
+                  <button type="button" class="btn icon sm" data-move="up" onclick={() => move(row.id, -1)} disabled={i === 0} title="Move up" aria-label="Move {row.text} up">↑</button>
+                  <button type="button" class="btn icon sm" data-move="down" onclick={() => move(row.id, 1)} disabled={i === rows.length - 1} title="Move down" aria-label="Move {row.text} down">↓</button>
+                {/if}
                 <button type="button" class="btn icon sm" aria-label="Edit {row.text}" title="Edit item" onclick={() => startEdit(row)}><PencilIcon /></button>
                 <ConfirmButton label="Remove {row.text}" variant="delete" onConfirm={() => remove(row.id)} />
               </span>
