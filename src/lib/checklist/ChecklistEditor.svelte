@@ -4,7 +4,8 @@
   // and removed with the trash can; "Add an item" below (a pasted list adds a line each); and
   // "Uncheck all" and "Clear checked", so a grocery list can be used again. An item can link to a
   // person, group, project, goal or wiki page (it's then an EntityRow, its text a link with the
-  // peek beside it) or to a web page (its tool's mark, then a link that opens in the browser).
+  // peek beside it) or to a web page (a link that opens in the browser, the external-link icon
+  // where a Remry item's peek is).
   // "Add a link", or the pencil's "Link…", picks one with a SearchPicker or takes an address. Every
   // change saves at once, one save after another, so ticking items in a hurry never loses one.
   import { tick } from 'svelte';
@@ -18,8 +19,7 @@
   import ConfirmButton from '$lib/ui/ConfirmButton.svelte';
   import EmptyState from '$lib/ui/EmptyState.svelte';
   import PencilIcon from '$lib/ui/PencilIcon.svelte';
-  import SourceIcon from '$lib/link/components/SourceIcon.svelte';
-  import { linkSource } from '$shared/utils/link-source';
+  import ExternalLinkIcon from '$lib/ui/ExternalLinkIcon.svelte';
   import ProgressBar from '$lib/ui/ProgressBar.svelte';
   import { errorMessage } from '$lib/ui/submit';
   import { isRemryHref, readChecklistContent, webHref, webLabel, CHECKLIST_LIMITS, type ChecklistItem } from '$shared/utils/checklist';
@@ -269,12 +269,12 @@
             {#snippet actions()}{#if editable}{@render rowActions(row, i)}{/if}{/snippet}
           </EntityRow>
         {:else if row.href}
-          <!-- A web page: its tool's mark (as in Links), then the link, opening in the browser. -->
+          <!-- A web page: the link, opening in the browser, and the external-link icon where a Remry item's peek is (as EntityRow lays it out). -->
           <li class="list-row">
             {@render box(row)}
             <span class="grow web-item">
-              <SourceIcon source={linkSource(row.href)} small />
               <a class="item-link" class:item-done={row.done} href={row.href} target="_blank" rel="noopener noreferrer" title={row.href}>{row.text}</a>
+              <span class="row-actions"><a class="btn icon sm" href={row.href} target="_blank" rel="noopener noreferrer" aria-label="Open {row.text} in the browser" title={row.href}><ExternalLinkIcon /></a></span>
             </span>
             {#if editable}{@render rowActions(row, i)}{/if}
           </li>
@@ -350,11 +350,13 @@
     flex-direction: column;
     gap: var(--sp-2);
   }
+  // As EntityRow's title line: the title takes only its width, so the icon sits right after it.
   .web-item {
     display: flex;
     align-items: center;
-    gap: var(--sp-2);
-    a { min-width: 0; overflow-wrap: anywhere; }
+    gap: var(--sp-1);
+    .item-link { min-width: 0; overflow-wrap: anywhere; }
+    .row-actions { flex-shrink: 0; }
   }
   .action-groups {
     display: flex;
