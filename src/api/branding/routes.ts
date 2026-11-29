@@ -7,8 +7,11 @@ import {
   createBranding,
   updateBranding,
   deleteBranding,
-  uploadImage
+  uploadBrandingImage,
+  BRANDING_IMAGE_TYPES,
+  MAX_BRANDING_BASE64_CHARS
 } from './operations';
+import { imageSourceFields, refuseAppSources } from '$api/_image-source';
 
 const hexColor = z.string().regex(/^#[0-9a-fA-F]{6}$/);
 
@@ -22,9 +25,6 @@ const brandingInput = z.object({
   accentFontColor: hexColor.optional(),
   isDefault: z.boolean().optional()
 });
-
-// Images are resized client-side (icon 256px, logo 800x200) before upload.
-const MAX_IMAGE_BASE64_CHARS = 4_000_000;
 
 // Creating and changing brandings is Remry Pro (src/api/_license.ts); listing them isn't.
 export const brandingRouter = router({
@@ -53,12 +53,17 @@ export const brandingRouter = router({
     .mutation(({ ctx, input }) => gated(ctx, 'branding', () => deleteBranding(ctx.reg, input.id))),
 
   uploadImage: procedure
-    .meta({ description: 'Uploads a branding\'s icon or logo as base64 PNG or JPEG. Remry Pro.' })
+    .meta({ description: "Uploads a branding's icon or logo and returns its key (then branding.update). Give one of path (an image file on the computer Remry runs on; best), url (http or https) or dataBase64 (a small image you already hold as data). PNG or JPEG, by its bytes; up to 3 MB. Remry Pro." })
     .input(z.object({
       brandingId: z.string(),
       type: z.enum(['icon', 'logo']),
-      contentType: z.enum(['image/png', 'image/jpeg']),
-      dataBase64: z.string().max(MAX_IMAGE_BASE64_CHARS)
+      // With dataBase64, the type it's stored as (the app sends it); otherwise only a hint: the bytes decide.
+      contentType: z.enum(BRANDING_IMAGE_TYPES).optional(),
+      ...imageSourceFields(MAX_BRANDING_BASE64_CHARS)
     }))
-    .mutation(({ ctx, input }) => gated(ctx, 'branding', () => uploadImage(ctx.reg, input)))
+    .mutation(({ ctx, input }) => gated(ctx, 'branding', () => {
+      const surface = refuseAppSources(input, ctx.surface);
+      if (!surface.ok) return Promise.resolve(surface);
+      return uploadBrandingImage(ctx.reg, { brandingId: input.brandingId, type: input.type, contentType: input.contentType, source: input });
+    }))
 });

@@ -4,9 +4,10 @@ import { PAGE_BODY_TYPES } from '$shared/types/pages';
 import { router, procedure } from '$shared/trpc/init';
 import { refusingPrompt } from '$api/attached/sync/moved-prompt';
 import { setArchived } from '$api/_archive';
-import { createPage, deletePage, getPage, listPages, updatePage, uploadPageImage } from './operations';
+import { addPageImage, createPage, deletePage, getPage, listPages, updatePage } from './operations';
 
-import { EDITOR_IMAGE_TYPES, MAX_IMAGE_BASE64_CHARS } from '$api/_images';
+import { imageUploadDescription, imageUploadFields } from '$api/_images';
+import { refuseAppSources } from '$api/_image-source';
 import { becomesDrawing, drawingGated } from '$api/_license';
 
 // doc: content is markdown. sheet: content is JSON, {"columns":[{"title":"Item"},{"title":"Cost"}],"data":[["Rent","1200"],["Total","=SUM(B1:B1)"]]};
@@ -53,14 +54,13 @@ export const pageRouter = router({
       drawingGated(ctx, ctx.reg, await becomesDrawing(ctx.reg, 'PAGE', id, data.bodyType), () => updatePage(ctx.reg, id, data, { fromSync: ctx.surface === 'tool' }))),
 
   uploadImage: procedure
-    .meta({ description: "Uploads an image to a wiki page and returns its key and the markdown to put in the content (then page.update). dataBase64 is the file's bytes as base64 (a data: URL is fine); the bytes decide PNG, JPEG, GIF or WebP." })
-    .input(z.object({
-      pageId: z.string(),
-      // Optional: the bytes decide. The app sends it.
-      contentType: z.enum(EDITOR_IMAGE_TYPES).optional(),
-      dataBase64: z.string().max(MAX_IMAGE_BASE64_CHARS)
-    }))
-    .mutation(({ ctx, input }) => uploadPageImage(ctx.reg, input.pageId, input.dataBase64, { fromSync: ctx.surface === 'tool' })),
+    .meta({ description: imageUploadDescription('wiki page', 'page.update') })
+    .input(z.object({ pageId: z.string(), ...imageUploadFields }))
+    .mutation(({ ctx, input }) => {
+      const surface = refuseAppSources(input, ctx.surface);
+      if (!surface.ok) return surface;
+      return addPageImage(ctx.reg, input.pageId, { source: input, insert: input.insert, alt: input.alt }, { fromSync: ctx.surface === 'tool' });
+    }),
 
   archive: procedure
     .input(z.object({ id: z.string() }))

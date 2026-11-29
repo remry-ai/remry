@@ -5,7 +5,8 @@ import type { EntityType } from '$shared/types/enums';
 import { acceptsDocs, docPath, entityPath } from '$shared/utils/entity';
 import { resolveEntityLabel, resolveEntityLabels } from '$api/_entity-labels';
 import { planEntityCleanup, removeFiles } from '$api/_entity-cleanup';
-import { EDITOR_IMAGE_TYPES, adoptForeignImages, storeEditorImage, tidyEditorImages, type EditorImageType, type StoredImage } from '$api/_images';
+import { EDITOR_IMAGE_SPEC, EDITOR_IMAGE_TYPES, adoptForeignImages, insertImageMarkdown, insertRefusal, storeImageBytes, tidyEditorImages, type EditorImageType, type ImageUpload, type UploadedImage } from '$api/_images';
+import { defaultImageSourceDeps, loadImageSource, type ImageSourceDeps } from '$api/_image-source';
 import { syncMentions } from '$api/relation/mentions';
 import { loadSyncNeeds, syncNeedKey } from '$api/_last-sync';
 import { readLastSync } from '$shared/utils/sync-state';
@@ -319,16 +320,43 @@ export const DOC_IMAGE_TYPES = EDITOR_IMAGE_TYPES;
 export type DocImageType = EditorImageType;
 
 export const uploadDocImage = async (
-  reg: Pick<Registry, 'prisma' | 'storage' | 'uuid'>,
+  reg: Pick<Registry, 'prisma' | 'storage' | 'logger' | 'now' | 'uuid'>,
   docId: string,
   dataBase64: string,
   options: WriteOptions = {}
-): Promise<Result<StoredImage>> => {
+): Promise<Result<UploadedImage>> => addDocImage(reg, docId, { source: { dataBase64 } }, options);
+
+/**
+ * Stores an image on a doc, from base64, a file or a URL (`loadImageSource`), and with insert
+ * append or prepend saves the doc's text with its markdown added (as doc.update would).
+ */
+export const addDocImage = async (
+  reg: Pick<Registry, 'prisma' | 'storage' | 'logger' | 'now' | 'uuid'>,
+  docId: string,
+  upload: ImageUpload,
+  options: WriteOptions = {},
+  deps: ImageSourceDeps = defaultImageSourceDeps
+): Promise<Result<UploadedImage>> => {
   const existing = await reg.prisma.doc.findUnique({ where: { id: docId } });
   if (!existing) return err(new Error('Doc not found'));
   const writable = await ensureWritable(reg, existing.entityType, existing.entityId);
   if (!writable.ok) return err(writable.error);
   if (existing.syncHolder && !options.fromSync) return err(await syncDocReadOnly(reg, existing));
+  const refusal = insertRefusal(
+    { bodyType: asBodyType(existing.bodyType), isSync: !!existing.syncHolder, readOnly: existing.syncHolder ? (await syncDocReadOnly(reg, existing)).message : '' },
+    upload.insert
+  );
+  if (refusal) return err(new Error(refusal));
 
-  return storeEditorImage(reg, `docs/${docId}`, dataBase64);
+  const image = await loadImageSource(upload.source, EDITOR_IMAGE_SPEC, deps);
+  if (!image.ok) return err(image.error);
+  const stored = await storeImageBytes(reg, `docs/${docId}`, image.value, upload.alt);
+  if (!upload.insert || upload.insert === 'none') return ok(stored);
+
+  const saved = await updateDoc(reg, docId, { content: insertImageMarkdown(existing.content, stored.markdown, upload.insert) }, options);
+  if (!saved.ok) {
+    await reg.storage.deleteObject(stored.key);
+    return err(saved.error);
+  }
+  return ok({ ...stored, inserted: true as const });
 };

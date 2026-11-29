@@ -221,6 +221,26 @@ blocking the save. Check a chart by viewing the doc.
 
 Mermaid diagrams render too, in ```` ```mermaid ```` blocks.
 
+## Images
+
+`doc.uploadImage --docId`, `page.uploadImage --pageId` and `branding.uploadImage` take the image
+from exactly one of:
+
+- `--path <file>`: a file on this computer (absolute, or starting `~/`). Best: the bytes never
+  pass through the tool call.
+- `--url <address>`: an http or https address Remry fetches (20 s, up to 3 redirects).
+- `--dataBase64 <base64>` (or `--dataBase64-file`): the bytes, for a small image already held as data.
+
+The bytes decide the type: PNG, JPEG, GIF or WebP (PNG or JPEG for branding), up to about 10 MB
+(3 MB for branding); anything else is refused, whatever its name. They return `key` and `markdown`.
+On a doc or page, `--insert append` or `--insert prepend` (with `--alt "text"`) also adds the
+markdown to the content in the same call and returns `inserted: true`; a sync doc or page refuses
+it (write its text with `sync.save`).
+
+```bash
+remry page.uploadImage --pageId <page> --path ~/Desktop/whiteboard.jpg --insert append --alt "Q3 roadmap"
+```
+
 ## Importing a PDF
 
 The CLI stores PDFs but doesn't read them. Read it yourself, then:

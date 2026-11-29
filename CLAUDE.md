@@ -18,6 +18,7 @@ A local-only, single-user structured notebook: people and groups, projects, goal
   - running the user's own AI assistant CLI for Convert, Re-read, Chat, `/ask` and Sync now (`src/shared/assist/CLAUDE.md`)
   - the user's `tailscale` CLI, to open the app on their other devices (`src/shared/remote/CLAUDE.md`)
   - Excalidraw share links, an encrypted copy of a drawing to and from `json.excalidraw.com` (`src/lib/drawing/CLAUDE.md`)
+  - an image upload's `url` from Claude's tools: a GET for that one image (`src/api/_image-source.ts`, `src/api/CLAUDE.md` § Files)
   - the desktop app's signed updates from GitHub releases (`desktop/CLAUDE.md`)
 
   Don't widen any of them without asking.

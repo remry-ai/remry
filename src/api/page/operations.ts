@@ -10,7 +10,8 @@ import { wouldCreateCycle } from '$shared/utils/hierarchy';
 import { planEntitiesCleanup, removeFiles, subtreeIds } from '$api/_entity-cleanup';
 import { archiveWhere, ensureWritable, ACTIVE } from '$api/_archive';
 import { syncMentions } from '$api/relation/mentions';
-import { adoptForeignImages, storeEditorImage, tidyEditorImages, type StoredImage } from '$api/_images';
+import { EDITOR_IMAGE_SPEC, adoptForeignImages, insertImageMarkdown, insertRefusal, storeImageBytes, tidyEditorImages, type ImageUpload, type UploadedImage } from '$api/_images';
+import { defaultImageSourceDeps, loadImageSource, type ImageSourceDeps } from '$api/_image-source';
 
 // ----- Row mapping -----
 
@@ -227,15 +228,40 @@ export const deletePage = async (
  * key, which the editor writes into the content as `storage://<key>`.
  */
 export const uploadPageImage = async (
-  reg: Pick<Registry, 'prisma' | 'storage' | 'uuid'>,
+  reg: Pick<Registry, 'prisma' | 'storage' | 'logger' | 'now' | 'uuid'>,
   pageId: string,
   dataBase64: string,
   options: { readonly fromSync?: boolean } = {}
-): Promise<Result<StoredImage>> => {
-  const existing = await reg.prisma.page.findUnique({ where: { id: pageId }, select: { id: true, prompt: true } });
+): Promise<Result<UploadedImage>> => addPageImage(reg, pageId, { source: { dataBase64 } }, options);
+
+/**
+ * Stores an image on a page, from base64, a file or a URL (`loadImageSource`), and with insert
+ * append or prepend saves the page's text with its markdown added (as page.update would).
+ */
+export const addPageImage = async (
+  reg: Pick<Registry, 'prisma' | 'storage' | 'logger' | 'now' | 'uuid'>,
+  pageId: string,
+  upload: ImageUpload,
+  options: { readonly fromSync?: boolean } = {},
+  deps: ImageSourceDeps = defaultImageSourceDeps
+): Promise<Result<UploadedImage>> => {
+  const existing = await reg.prisma.page.findUnique({ where: { id: pageId }, select: { id: true, prompt: true, bodyType: true, content: true } });
   if (!existing) return err(new Error(`Page ${pageId} not found`));
   const writable = await ensureWritable(reg, 'PAGE', pageId);
   if (!writable.ok) return err(writable.error);
   if (existing.prompt && !options.fromSync) return err(new Error(SYNC_PAGE_READ_ONLY));
-  return storeEditorImage(reg, `pages/${pageId}`, dataBase64);
+  const refusal = insertRefusal({ bodyType: existing.bodyType, isSync: !!existing.prompt, readOnly: SYNC_PAGE_READ_ONLY }, upload.insert);
+  if (refusal) return err(new Error(refusal));
+
+  const image = await loadImageSource(upload.source, EDITOR_IMAGE_SPEC, deps);
+  if (!image.ok) return err(image.error);
+  const stored = await storeImageBytes(reg, `pages/${pageId}`, image.value, upload.alt);
+  if (!upload.insert || upload.insert === 'none') return ok(stored);
+
+  const saved = await updatePage(reg, pageId, { content: insertImageMarkdown(existing.content, stored.markdown, upload.insert) }, options);
+  if (!saved.ok) {
+    await reg.storage.deleteObject(stored.key);
+    return err(saved.error);
+  }
+  return ok({ ...stored, inserted: true as const });
 };

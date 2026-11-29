@@ -2,6 +2,10 @@ import type { Registry } from '$shared/registry';
 import { ok, err, type Result } from '$shared/utils';
 import { fileUrl } from '$shared/utils/files';
 import type { BrandingProfile, BrandingSummary } from './types';
+import { defaultImageSourceDeps, loadImageSource, pickImageSource, type ImageSource, type ImageSourceDeps, type ImageSpec } from '$api/_image-source';
+
+/** The largest icon or logo as base64. The app resizes them first (icon 256px, logo 800x200). */
+export const MAX_BRANDING_BASE64_CHARS = 4_000_000;
 
 export const listBrandings = async (
   reg: Pick<Registry, 'prisma'>
@@ -188,5 +192,46 @@ export const uploadImage = async (
   const ext = input.contentType === 'image/png' ? 'png' : 'jpg';
   const key = `branding/${input.brandingId}/${input.type}-${reg.uuid()}.${ext}`;
   await reg.storage.putObject(key, Buffer.from(input.dataBase64, 'base64'), input.contentType);
+  return ok({ key });
+};
+
+export const BRANDING_IMAGE_TYPES = ['image/png', 'image/jpeg'] as const;
+export type BrandingImageType = (typeof BRANDING_IMAGE_TYPES)[number];
+
+/** Icons and logos go into printed PDFs, which take PNG and JPEG only; the app resizes them first. */
+export const BRANDING_IMAGE_SPEC: ImageSpec<BrandingImageType> = {
+  accepted: BRANDING_IMAGE_TYPES,
+  what: 'a PNG or JPEG image',
+  maxBytes: (MAX_BRANDING_BASE64_CHARS / 4) * 3
+};
+
+/**
+ * Stores a branding's icon or logo from base64, a file or a URL. base64 with a contentType is
+ * stored as before (`uploadImage`); anything else is checked by its bytes (`loadImageSource`).
+ */
+export const uploadBrandingImage = async (
+  reg: Pick<Registry, 'prisma' | 'storage' | 'uuid'>,
+  input: {
+    readonly brandingId: string;
+    readonly type: 'icon' | 'logo';
+    readonly contentType?: BrandingImageType;
+    readonly source: ImageSource;
+  },
+  deps: ImageSourceDeps = defaultImageSourceDeps
+): Promise<Result<{ readonly key: string }>> => {
+  const { source } = input;
+  const which = pickImageSource(source);
+  if (!which.ok) return err(which.error);
+  if (which.value === 'dataBase64' && input.contentType) {
+    return uploadImage(reg, { brandingId: input.brandingId, type: input.type, contentType: input.contentType, dataBase64: source.dataBase64! });
+  }
+
+  const existing = await reg.prisma.branding.findUnique({ where: { id: input.brandingId } });
+  if (!existing) return err(new Error('Branding profile not found'));
+  const image = await loadImageSource(source, BRANDING_IMAGE_SPEC, deps);
+  if (!image.ok) return err(image.error);
+  const ext = image.value.contentType === 'image/png' ? 'png' : 'jpg';
+  const key = `branding/${input.brandingId}/${input.type}-${reg.uuid()}.${ext}`;
+  await reg.storage.putObject(key, image.value.bytes, image.value.contentType);
   return ok({ key });
 };

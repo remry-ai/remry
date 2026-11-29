@@ -3,8 +3,9 @@ import { ENTITY_TYPES } from '$shared/types/enums';
 import { BODY_TYPES } from '$shared/types/body-types';
 import { router, procedure } from '$shared/trpc/init';
 import { refusingPrompt } from '$api/attached/sync/moved-prompt';
-import { listDocs, listDocTitles, getDoc, addDocWithContent, updateDoc, removeDoc, reorderDocs, uploadDocImage, DOC_IMAGE_TYPES } from './operations';
-import { MAX_IMAGE_BASE64_CHARS } from '$api/_images';
+import { listDocs, listDocTitles, getDoc, addDocWithContent, updateDoc, removeDoc, reorderDocs, addDocImage } from './operations';
+import { imageUploadDescription, imageUploadFields } from '$api/_images';
+import { refuseAppSources } from '$api/_image-source';
 import { becomesDrawing, drawingGated } from '$api/_license';
 
 export const docRouter = router({
@@ -61,12 +62,11 @@ export const docRouter = router({
     .mutation(({ ctx, input }) => reorderDocs(ctx.reg, input.entityType, input.entityId, input.docIds)),
 
   uploadImage: procedure
-    .meta({ description: "Uploads an image to a doc and returns its key and the markdown to put in the content (then doc.update). dataBase64 is the file's bytes as base64 (a data: URL is fine); the bytes decide PNG, JPEG, GIF or WebP." })
-    .input(z.object({
-      docId: z.string(),
-      // Optional: the bytes decide. The app sends it.
-      contentType: z.enum(DOC_IMAGE_TYPES).optional(),
-      dataBase64: z.string().max(MAX_IMAGE_BASE64_CHARS)
-    }))
-    .mutation(({ ctx, input }) => uploadDocImage(ctx.reg, input.docId, input.dataBase64, { fromSync: ctx.surface === 'tool' }))
+    .meta({ description: imageUploadDescription('doc', 'doc.update') })
+    .input(z.object({ docId: z.string(), ...imageUploadFields }))
+    .mutation(({ ctx, input }) => {
+      const surface = refuseAppSources(input, ctx.surface);
+      if (!surface.ok) return surface;
+      return addDocImage(ctx.reg, input.docId, { source: input, insert: input.insert, alt: input.alt }, { fromSync: ctx.surface === 'tool' });
+    })
 });

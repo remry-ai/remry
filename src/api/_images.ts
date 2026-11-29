@@ -6,12 +6,23 @@ import type { Registry } from '$shared/registry';
 import type { StoredFile } from '$shared/storage/client.server';
 import { ok, err, type Result } from '$shared/utils';
 import { decodeUpload, type DecodedUpload } from '$api/_uploads';
+import { z } from 'zod';
+import { imageSourceFields, type ImageSource, type ImageSpec } from '$api/_image-source';
 
 export const EDITOR_IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/gif', 'image/webp'] as const;
 export type EditorImageType = (typeof EDITOR_IMAGE_TYPES)[number];
 
 /** The largest image an upload takes, as base64 (about 10 MB). */
 export const MAX_IMAGE_BASE64_CHARS = 14_000_000;
+/** The same limit in bytes, for an image read from a path or a URL. */
+export const MAX_IMAGE_BYTES = (MAX_IMAGE_BASE64_CHARS / 4) * 3;
+
+/** What an editor image may be, from any source (`loadImageSource`). */
+export const EDITOR_IMAGE_SPEC: ImageSpec<EditorImageType> = {
+  accepted: EDITOR_IMAGE_TYPES,
+  what: 'a PNG, JPEG, GIF or WebP image',
+  maxBytes: MAX_IMAGE_BYTES
+};
 
 const IMAGE_EXTENSIONS: Readonly<Record<EditorImageType, string>> = {
   'image/png': 'png',
@@ -22,7 +33,7 @@ const IMAGE_EXTENSIONS: Readonly<Record<EditorImageType, string>> = {
 
 /** An editor image: a PNG, JPEG, GIF or WebP, by its bytes (see `decodeUpload`). */
 export const decodeImage = (dataBase64: string): Result<DecodedUpload<EditorImageType>> =>
-  decodeUpload(dataBase64, EDITOR_IMAGE_TYPES, 'a PNG, JPEG, GIF or WebP image');
+  decodeUpload(dataBase64, EDITOR_IMAGE_SPEC.accepted, EDITOR_IMAGE_SPEC.what);
 
 export interface StoredImage {
   readonly key: string;
@@ -38,9 +49,76 @@ export const storeEditorImage = async (
 ): Promise<Result<StoredImage>> => {
   const image = decodeImage(dataBase64);
   if (!image.ok) return err(image.error);
-  const key = `${folder}/image-${reg.uuid()}.${IMAGE_EXTENSIONS[image.value.contentType]}`;
-  await reg.storage.putObject(key, image.value.bytes, image.value.contentType);
-  return ok({ key, markdown: `![](storage://${key})` });
+  return ok(await storeImageBytes(reg, folder, image.value));
+};
+
+/** Stores an image already read and checked (`loadImageSource`) under `<folder>/`. */
+export const storeImageBytes = async (
+  reg: Pick<Registry, 'storage' | 'uuid'>,
+  folder: string,
+  image: DecodedUpload<EditorImageType>,
+  alt?: string
+): Promise<StoredImage> => {
+  const key = `${folder}/image-${reg.uuid()}.${IMAGE_EXTENSIONS[image.contentType]}`;
+  await reg.storage.putObject(key, image.bytes, image.contentType);
+  return { key, markdown: imageMarkdown(key, alt) };
+};
+
+/** `![alt](storage://<key>)`, the alt text on one line with its brackets and backslashes escaped. Pure. */
+export const imageMarkdown = (key: string, alt?: string): string => {
+  const text = (alt ?? '').replace(/\s+/g, ' ').trim().replace(/[\\[\]]/g, (c) => `\\${c}`);
+  return `![${text}](storage://${key})`;
+};
+
+export const IMAGE_INSERTS = ['none', 'append', 'prepend'] as const;
+export type ImageInsert = (typeof IMAGE_INSERTS)[number];
+
+/** The input fields of doc.uploadImage and page.uploadImage, beside the doc's or page's id. */
+export const imageUploadFields = {
+  // Optional, and only a hint: the bytes decide. The app sends it.
+  contentType: z.enum(EDITOR_IMAGE_TYPES).optional(),
+  ...imageSourceFields(MAX_IMAGE_BASE64_CHARS),
+  insert: z.enum(IMAGE_INSERTS).optional(),
+  alt: z.string().max(500).optional()
+};
+
+/** The one-line description both editor image uploads share, after what they upload to. */
+export const imageUploadDescription = (target: 'doc' | 'wiki page', update: string): string =>
+  `Adds an image to a ${target}. Give one of path (an image file on the computer Remry runs on; best), url (http or https) or dataBase64 (only for a small image you already hold as data). PNG, JPEG, GIF or WebP, by its bytes; up to 10 MB. Returns key and markdown: put the markdown in the content with ${update}, or pass insert append or prepend (and alt) to add it in this call.`;
+
+/** An upload to a doc or page: where the image comes from, and whether to add it to the text too. */
+export interface ImageUpload {
+  readonly source: ImageSource;
+  /** none (the default) only stores it; append or prepend also saves the text with its markdown added. */
+  readonly insert?: ImageInsert;
+  readonly alt?: string;
+}
+
+export interface UploadedImage extends StoredImage {
+  /** Set when the text was saved with the image's markdown in it. */
+  readonly inserted?: true;
+}
+
+/** Why insert can't add to a doc or page of this kind, or null when it can. Pure. */
+export const insertRefusal = (
+  target: { readonly bodyType: string; readonly isSync: boolean; readonly readOnly: string },
+  insert: ImageInsert | undefined
+): string | null => {
+  if (!insert || insert === 'none') return null;
+  if (target.isSync) return `${target.readOnly} insert can't add to its text: upload with insert none, then put the markdown in the text you save with sync.save.`;
+  if (target.bodyType !== 'doc') return `insert adds markdown, and this is a ${target.bodyType}, not a doc. Upload with insert none.`;
+  return null;
+};
+
+/**
+ * The content with the image's markdown added at its end or start, as a paragraph of its own.
+ * The existing text is kept as it is; only blank lines are added between. Pure.
+ */
+export const insertImageMarkdown = (content: string, markdown: string, where: 'append' | 'prepend'): string => {
+  if (!content.trim()) return `${markdown}\n`;
+  if (where === 'prepend') return `${markdown}\n\n${content}`;
+  const gap = content.endsWith('\n\n') ? '' : content.endsWith('\n') ? '\n' : '\n\n';
+  return `${content}${gap}${markdown}\n`;
 };
 
 const BLOB_URL = /\]\(\s*<?blob:/;

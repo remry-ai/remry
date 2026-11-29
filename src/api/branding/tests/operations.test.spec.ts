@@ -1,7 +1,10 @@
 import { describe, it, expect, vi } from 'vitest';
 import { createTestRegistry } from '$shared/registry.test';
 import type { Registry } from '$shared/registry';
-import { createBranding, updateBranding, getDefaultBranding, uploadImage } from '../operations';
+import { createBranding, updateBranding, getDefaultBranding, uploadImage, uploadBrandingImage } from '../operations';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
 // $transaction with an async callback: pass the tx client and await the callback.
 const withTransaction = <T>(prismaMock: unknown) => {
@@ -135,5 +138,35 @@ describe('uploadImage', () => {
     expect(result.ok).toBe(true);
     if (result.ok) expect(result.value.key).toBe('branding/brand_1/logo-u1.png');
     expect(putObject.mock.calls[0]![0]).toBe('branding/brand_1/logo-u1.png');
+  });
+});
+
+describe('uploadBrandingImage', () => {
+  const storage = (putObject: ReturnType<typeof vi.fn>): Registry['storage'] =>
+    ({ putObject, readObject: vi.fn(), deleteObject: vi.fn(), deleteFolder: vi.fn(), listFolder: vi.fn(), moveObject: vi.fn(), pathFor: vi.fn() });
+  const prisma = { branding: { findUnique: vi.fn().mockResolvedValue({ id: 'brand_1' }) } } as unknown as Registry['prisma'];
+
+  it('reads a path, typed by its bytes, PNG or JPEG only', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'remry-branding-'));
+    await writeFile(join(dir, 'logo.png'), Buffer.from('89504e470d0a1a0a', 'hex'));
+    await writeFile(join(dir, 'logo.gif'), 'GIF89a');
+    const putObject = vi.fn().mockResolvedValue(undefined);
+    const reg = createTestRegistry({ prisma, storage: storage(putObject), uuid: () => 'u2' });
+
+    // A wrong hint loses to the bytes.
+    const png = await uploadBrandingImage(reg, { brandingId: 'brand_1', type: 'logo', contentType: 'image/jpeg', source: { path: join(dir, 'logo.png') } });
+    expect(png).toEqual({ ok: true, value: { key: 'branding/brand_1/logo-u2.png' } });
+    expect(putObject.mock.calls[0]![2]).toBe('image/png');
+
+    const gif = await uploadBrandingImage(reg, { brandingId: 'brand_1', type: 'icon', source: { path: join(dir, 'logo.gif') } });
+    expect(!gif.ok && gif.error.message).toMatch(/isn't a PNG or JPEG image/);
+    expect(putObject).toHaveBeenCalledTimes(1);
+    await rm(dir, { recursive: true, force: true });
+  });
+
+  it('refuses no source', async () => {
+    const reg = createTestRegistry({ prisma, storage: storage(vi.fn()) });
+    const result = await uploadBrandingImage(reg, { brandingId: 'brand_1', type: 'icon', source: {} });
+    expect(!result.ok && result.error.message).toMatch(/exactly one of path/);
   });
 });
