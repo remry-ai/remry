@@ -30,7 +30,7 @@ export const pageRouter = router({
     .query(({ ctx, input }) => getPage(ctx.reg, input.id)),
 
   create: procedure
-    .meta({ description: 'Creates a wiki page with markdown content (or, with bodyType sheet, a spreadsheet; with bodyType drawing, a diagram).' })
+    .meta({ description: 'Creates a wiki page with markdown content (or, with bodyType sheet, a spreadsheet; with bodyType drawing, a diagram; with bodyType checklist, items to tick off: {"items":["Milk",{"text":"Eggs","done":true}]}).' })
     .input(z.object({
       title: z.string().min(1).max(200),
       bodyType: bodyType.optional(),

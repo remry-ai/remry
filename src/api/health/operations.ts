@@ -4,8 +4,9 @@
 
 import type { Registry } from '$shared/registry';
 import type { HealthStatus } from '$shared/types/health';
-
-const VERSION = '0.0.1';
+// The version this code is: set by `release:version` (with the plugin's) and bundled in at
+// build time, so a stale MCP server or app reports the release it came from.
+import { version as VERSION } from '../../../package.json';
 
 export const getStatus = async (
   reg: Pick<Registry, 'prisma' | 'now' | 'logger'>
