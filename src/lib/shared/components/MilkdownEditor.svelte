@@ -2,9 +2,9 @@
   import { onMount } from 'svelte';
   import { Editor, rootCtx, defaultValueCtx } from '@milkdown/core';
   import { commonmarkKeepingBreaks, configureLineBreaks, lineBreaksPlugin } from './milkdown-line-breaks';
-  import { unescapePageBreaks } from './line-breaks';
   import { gfm } from '@milkdown/preset-gfm';
-  import { listener, listenerCtx } from '@milkdown/plugin-listener';
+  import { listener } from '@milkdown/plugin-listener';
+  import { reportMarkdown } from './milkdown-flush';
   import { chartSectionsCtx, chartBrandingCtx, chartWidgetPlugin } from './milkdown-chart-plugin';
   import { exitCodeBlockPlugin } from './milkdown-exit-code-block';
   import type { AggregatedSection } from '$shared/types/charts';
@@ -25,10 +25,8 @@
       .config((ctx) => {
         ctx.set(rootCtx, editorEl);
         ctx.set(defaultValueCtx, value);
-        ctx.get(listenerCtx)
-          .markdownUpdated((_ctx, md, _prev) => {
-            onChange(unescapePageBreaks(md));
-          });
+        // Reported when typing settles and when the editor loses focus, so Save gets the last words.
+        reportMarkdown(ctx, onChange);
         configureLineBreaks(ctx);
       })
       .config((ctx) => {

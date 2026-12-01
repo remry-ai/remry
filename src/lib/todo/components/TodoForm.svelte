@@ -45,6 +45,23 @@
   let pendingLinks = $state<readonly PickedLink[]>([]);
   // An existing todo's description shows rendered, so its links work, until Edit.
   let editingDescription = $state(false);
+
+  // In the rendered description, a link opens in a new tab (a Remry page in a window of its own in
+  // the desktop app, a web page in the browser): followed in place, it left the page, which
+  // closed this popup and lost what was typed. A click on the text opens the editor, as the pencil
+  // does; an image, diagram or chart still zooms.
+  const handleDescriptionClick = (e: MouseEvent) => {
+    if (!(e.target instanceof Element)) return;
+    const link = e.target.closest('a[href]');
+    if (link) {
+      e.preventDefault();
+      window.open(link.getAttribute('href') ?? '', '_blank', 'noopener');
+      return;
+    }
+    if (e.target.closest('img, .mermaid-diagram, .chart-block, button')) return;
+    if (window.getSelection()?.toString()) return;
+    editingDescription = true;
+  };
   // The entity an existing todo belongs to, linked at the top of the form.
   let owner = $state<{ label: string; path: string } | null>(null);
   let createdAt = $state<string | null>(null);
@@ -194,7 +211,8 @@
     <Field label="Description">
       {#snippet children({ id })}
         {#if isEdit && description.trim() && !editingDescription}
-          <div class="description-view" {id}>
+          <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions (the pencil is the keyboard's way in) -->
+          <div class="description-view" {id} onclick={handleDescriptionClick} title="Click to edit">
             <MarkdownRenderer content={description} />
             <button type="button" class="btn icon sm" aria-label="Edit the description" title="Edit description" onclick={() => { editingDescription = true; }}><PencilIcon /></button>
           </div>
@@ -283,6 +301,8 @@
 
 <style lang="scss">
   .description-view {
+    cursor: text;
+    :global(a) { cursor: pointer; }
     display: flex;
     align-items: flex-start;
     gap: var(--sp-2);

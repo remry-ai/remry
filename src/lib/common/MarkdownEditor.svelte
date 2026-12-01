@@ -15,8 +15,8 @@
   import { toggleStrikethroughCommand } from '@milkdown/preset-gfm';
   import { gfmWithTableWidths, tableResizePlugin, tableWidthsRemark, tableWidthsView } from '$lib/shared/components/milkdown-table-widths';
   import { commonmarkKeepingBreaks, configureLineBreaks, lineBreaksPlugin } from '$lib/shared/components/milkdown-line-breaks';
-  import { unescapePageBreaks } from '$lib/shared/components/line-breaks';
-  import { listener, listenerCtx } from '@milkdown/plugin-listener';
+  import { listener } from '@milkdown/plugin-listener';
+  import { reportMarkdown } from '$lib/shared/components/milkdown-flush';
   import { history, undoCommand, redoCommand } from '@milkdown/kit/plugin/history';
   import { applyLink, findLinkRange } from '$lib/shared/components/milkdown-link';
   import { exitCodeBlockPlugin } from '$lib/shared/components/milkdown-exit-code-block';
@@ -113,10 +113,8 @@
       .config((ctx) => {
         ctx.set(rootCtx, editorEl);
         ctx.set(defaultValueCtx, value);
-        ctx.get(listenerCtx)
-          .markdownUpdated((_ctx, md, _prev) => {
-            onChange(unescapePageBreaks(md));
-          });
+        // Reported when typing settles and when the editor loses focus, so Save gets the last words.
+        reportMarkdown(ctx, onChange);
         configureLineBreaks(ctx);
       })
       .use(commonmarkKeepingBreaks)
