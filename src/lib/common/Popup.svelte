@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import { page } from '$app/stores';
-  import { closePopup } from '$lib/ui/popup-url';
+  import { closePopup, closesPopup } from '$lib/ui/popup-url';
 
   interface Props {
     readonly id: string;
@@ -20,10 +20,11 @@
   const close = () => closePopup({ invalidate: true, clear: clearParams });
 
   // No closing on a click outside: every popup is a form, and a stray click would lose what's
-  // been typed. Escape and × close it.
+  // been typed. Escape and × close it, but not an Escape a control inside already used (a
+  // search picker, an editor's link field: closesPopup), nor one ending an IME composition.
 
   const handleKeydown = (e: KeyboardEvent) => {
-    if (isOpen && e.key === 'Escape') close();
+    if (isOpen && closesPopup(e)) close();
   };
 
   const focusFirst = (node: HTMLElement) => {

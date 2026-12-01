@@ -88,7 +88,7 @@ Global styles live in `src/routes/styles/` (see `src/routes/CLAUDE.md`). Compone
 | `Switch` | `checked`, `label`, `hideLabel?`, `disabled?`, `title?`, `onchange(checked)` | an on/off setting that takes effect at once, not a form field: a `role="switch"` checkbox drawn as a track and thumb (`--accent` when on), its label beside it, or with `hideLabel` only for screen readers where its place says what it is (the Sync heading's switch, "Sync active"). The real checkbox stays for the keyboard and screen readers |
 | `submit.ts` | `submit(fn)`, `submitOrThrow(fn)`, `errorMessage(e)` | all tRPC mutations from the UI |
 
-`Popup` (`common/Popup.svelte`, props `id`, `title`, `size?`, `clearParams?`) is for entity create/edit only; small edits render inline. A click outside doesn't close it (a stray click would lose the form); Escape and × do.
+`Popup` (`common/Popup.svelte`, props `id`, `title`, `size?`, `clearParams?`) is for entity create/edit only; small edits render inline. A click outside doesn't close it (a stray click would lose the form); Escape and × do, but not an Escape a control inside already used (`closesPopup` in `ui/popup-url.ts`: one whose handler called `preventDefault`, as `SearchPicker` and an editor's Link field do, or one ending an IME composition), so Esc there closes only that control. A control inside that takes Escape must `preventDefault` it.
 
 ### Rules for UI code
 

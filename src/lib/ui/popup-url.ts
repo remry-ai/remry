@@ -26,3 +26,11 @@ export const closePopup = (opts: ClosePopupOptions = {}): Promise<void> => {
     invalidateAll: opts.invalidate ?? false,
   });
 };
+
+/**
+ * Whether a key closes the open popup: Escape, unless a control inside it already handled that
+ * Escape (and said so with preventDefault): a search picker clearing, an editor's link field
+ * closing, a rename box cancelling. Otherwise Esc there closed the whole popup and lost the form.
+ */
+export const closesPopup = (e: Pick<KeyboardEvent, 'key' | 'defaultPrevented' | 'isComposing'>): boolean =>
+  e.key === 'Escape' && !e.defaultPrevented && !e.isComposing;
