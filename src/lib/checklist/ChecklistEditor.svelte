@@ -223,7 +223,7 @@
 
 {#snippet rowActions(row: Row, i: number)}
   <!-- Two groups, set apart: moving it, then removing or changing it. -->
-  <span class="action-groups">
+  <span class="row-action-groups">
     {#if rows.length > 1}
       <span class="row-actions">
         <button type="button" class="btn icon sm" data-item={row.id} data-move="up" onclick={() => move(row.id, -1)} disabled={i === 0} title="Move up" aria-label="Move {row.text} up">↑</button>
@@ -252,7 +252,7 @@
 <div class="checklist">
   {#if rows.length > 0}
     <ProgressBar value={done / rows.length} tone={done === rows.length ? 'success' : 'accent'} label="{done} of {rows.length} done" />
-    <ul class="list" aria-label={title} bind:this={listEl}>
+    <ul class="list actions-below" aria-label={title} bind:this={listEl}>
       {#each rows as row, i (row.id)}
         {#if picking?.rowId === row.id}
           <li class="list-row picking">{@render picker(`Link “${row.text}” to`)}</li>
@@ -357,10 +357,5 @@
     gap: var(--sp-1);
     .item-link { min-width: 0; overflow-wrap: anywhere; }
     .row-actions { flex-shrink: 0; }
-  }
-  .action-groups {
-    display: flex;
-    align-items: center;
-    gap: var(--sp-5);
   }
 </style>

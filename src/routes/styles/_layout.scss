@@ -95,6 +95,30 @@
   @media (hover: none) { .row-actions { opacity: 1; } }
   &.active { @include row-fill(var(--accent-soft)); }
 }
+// Row actions in groups set apart (a checklist's moving it, then removing or changing it), so
+// four icons don't crowd: inside a row's .row-actions, or as its last part.
+.row-action-groups {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-5);
+}
+// A list whose rows' actions drop to a line of their own on a phone, right-aligned under the
+// row's text, so a long title keeps the width (a checklist's items). On wider screens it's a
+// plain list.
+.list.actions-below .list-row {
+  @include mobile {
+    flex-wrap: wrap;
+    row-gap: 0;
+    padding-bottom: var(--sp-2);
+    // Pulled up to the text it acts on, with the room before the next item instead.
+    > .row-actions:last-child, > .row-action-groups {
+      flex-basis: 100%;
+      justify-content: flex-end;
+      margin-top: calc(-1 * var(--sp-2));
+    }
+    .row-action-groups { gap: var(--sp-4); }
+  }
+}
 .list.divided .list-row {
   border-radius: 0;
   border-bottom: 1px solid var(--border);
