@@ -48,6 +48,9 @@
   let error = $state('');
   let draft = $state('');
   let editingId = $state<number | null>(null);
+  // On a phone the rows show only their checkbox and text; Edit shows their move, delete and rename
+  // buttons (.list.edit-on-phone). Wider screens show them on hover whatever this is.
+  let arranging = $state(false);
   let editDraft = $state('');
 
   // What was saved last, so new content from the page (a reload after Claude wrote to it) shows,
@@ -251,8 +254,13 @@
 
 <div class="checklist">
   {#if rows.length > 0}
-    <ProgressBar value={done / rows.length} tone={done === rows.length ? 'success' : 'accent'} label="{done} of {rows.length} done" />
-    <ul class="list stacked-actions" aria-label={title} bind:this={listEl}>
+    <div class="progress-row">
+      <span class="grow"><ProgressBar value={done / rows.length} tone={done === rows.length ? 'success' : 'accent'} label="{done} of {rows.length} done" /></span>
+      {#if editable}
+        <button type="button" class="btn ghost sm phone-only" aria-pressed={arranging} onclick={() => { arranging = !arranging; }}>{arranging ? 'Done' : 'Edit'}</button>
+      {/if}
+    </div>
+    <ul class="list edit-on-phone" class:editing={arranging} aria-label={title} bind:this={listEl}>
       {#each rows as row, i (row.id)}
         {#if picking?.rowId === row.id}
           <li class="list-row picking">{@render picker(`Link “${row.text}” to`)}</li>
@@ -332,6 +340,11 @@
     text-decoration: line-through;
   }
   .grow { flex: 1; min-width: 0; }
+  .progress-row {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-3);
+  }
   // A linked item is EntityRow's title link, told apart from a plain item by a faint dotted
   // underline; ticked, it reads as a ticked item does.
   .checklist :global(a.item-link) {

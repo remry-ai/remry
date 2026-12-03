@@ -90,6 +90,13 @@
   &.block { width: 100%; }
 }
 
+// A button shown only on a phone: the Edit that puts a list in its phone edit mode
+// (.list.edit-on-phone, _layout.scss), which wider screens don't need.
+.btn.phone-only {
+  display: none;
+  @include mobile { display: inline-flex; }
+}
+
 // --- Fields ---
 
 .field {

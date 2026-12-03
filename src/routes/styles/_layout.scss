@@ -102,16 +102,23 @@
   align-items: center;
   gap: var(--sp-5);
 }
-// A list whose rows' action groups stack on a phone: each group's buttons one above the other
-// (a checklist's ↑ over ↓, and the trash can over the pencil), so four buttons take the width of
-// two and a long title keeps the rest. Always shown there, as on a touch screen. On wider screens
-// it's a plain list.
-.list.stacked-actions .list-row {
+// A list edited in a mode on a phone (a checklist's). Its rows' changing controls (their
+// .row-action-groups, or a last .row-actions holding them) hide there, so an item is its checkbox
+// and text at full width, until the list is put in edit mode (.editing): then they show, each
+// group's buttons stacked one above the other, at full touch size. Controls that open something
+// (a peek, a link's icon) stay. Wider screens keep their hover controls whatever the mode.
+.list.edit-on-phone .list-row {
   @include mobile {
-    .row-actions { opacity: 1; }
+    > .row-action-groups, > .row-actions:last-child:has(> .row-action-groups) { display: none; }
+  }
+}
+.list.edit-on-phone.editing .list-row {
+  @include mobile {
+    --control-h-sm: var(--control-h);
+    > .row-action-groups, > .row-actions:last-child:has(> .row-action-groups) { display: flex; opacity: 1; }
     .row-action-groups {
       gap: var(--sp-1);
-      > .row-actions { flex-direction: column; gap: 0; }
+      > .row-actions { flex-direction: column; gap: 0; opacity: 1; }
     }
   }
 }
