@@ -13,6 +13,7 @@
 - Mock SvelteKit's modules with `vi.mock`: `$app/state` with `src/lib/common/tests/fake-page.svelte.ts` (a reactive `page`; `setUrl` stands in for a navigation), `$app/stores`, `$app/navigation`, and `$shared/trpc/client` so nothing reaches a server.
 - Change the URL, then `flushSync()` inside `expect(...).not.toThrow()`: an error thrown while the page updates is the failure.
 - `entity-peek.dom.spec.ts` opens a detail page's peek of each type and leaves it with ×, Open, and another peek, with the right panel mounted beside it (`PeekHarness`), since the panel draws the peek's content. Before 0.16.28 closing a peek threw and stopped the navigation.
+- `markdown-renderer.dom.spec.ts` changes a `MarkdownRenderer`'s content in place with a chart first, last and alone (reactive props from `renderer-props.svelte.ts`, charts faked without a canvas). Before 0.24.6 the old content stayed beside the new after a save.
 - Make a new one fail against the broken code before trusting it.
 
 ## Integration tests — `tests/integration/*.test.ts`

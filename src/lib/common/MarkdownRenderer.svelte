@@ -58,7 +58,9 @@
   // svelte-ignore state_referenced_locally
   const branding = brandingProp === undefined ? defaultBranding() : brandingProp;
 
-  let container: HTMLDivElement;
+  // Each {#key} below binds a new element, which the effect follows.
+  let container = $state<HTMLDivElement>();
+  const html = $derived(render(content ? separateBreakLines(content) : placeholder));
   let charts: readonly Chart[] = [];
   let zoomed = $state<ZoomSource | null>(null);
 
@@ -154,21 +156,22 @@
 
   $effect(() => {
     let cancelled = false;
-    if (container && content) {
+    const el = container;
+    if (el && content) {
       // The HTML is in place by now; this doesn't wait for a frame, which a hidden window never draws.
-      showLostImages(container);
-      fitTableColumns(container);
+      showLostImages(el);
+      fitTableColumns(el);
       // A drawing block from before drawings were only pages: a link to the drawing.
-      linkDrawingBlocks(container);
+      linkDrawingBlocks(el);
       // Wait a tick for the HTML to render, and for the app's font (a canvas keeps the font it
       // was drawn in), then draw charts and mermaid diagrams.
       requestAnimationFrame(() => {
         void fontsReady().then(() => {
           // The renderer may be gone, or this content replaced, by then (a {#key} remount).
-          if (!container || cancelled) return;
+          if (cancelled || !el.isConnected) return;
           for (const c of charts) c.destroy();
-          charts = mountCharts(container, branding);
-          renderMermaid(container);
+          charts = mountCharts(el, branding);
+          renderMermaid(el);
         });
       });
     }
@@ -180,17 +183,17 @@
   });
 </script>
 
-<!-- Clicks on diagrams, images and charts open the zoom viewer; diagrams also have a Zoom button for the keyboard. -->
-<div class="md-rendered" role="presentation" class:zoomable bind:this={container} onclick={handleClick} onerrorcapture={handleImageError}>
-  <!-- The user's own markdown, in a local app. -->
-  {#if content}
+<!-- Clicks on diagrams, images and charts open the zoom viewer; diagrams also have a Zoom button for the keyboard.
+     Made afresh whenever the HTML changes: charts and diagrams replace the code blocks {@html} put
+     there, and {@html} can't then take its own nodes out, so an old chart stayed beside the new one
+     and a block was left as code. -->
+{#key html}
+  <div class="md-rendered" role="presentation" class:zoomable bind:this={container} onclick={handleClick} onerrorcapture={handleImageError}>
+    <!-- The user's own markdown, in a local app. -->
     <!-- eslint-disable-next-line svelte/no-at-html-tags -->
-    {@html render(separateBreakLines(content))}
-  {:else}
-    <!-- eslint-disable-next-line svelte/no-at-html-tags -->
-    {@html render(placeholder)}
-  {/if}
-</div>
+    {@html html}
+  </div>
+{/key}
 
 {#if zoomable}
   <ZoomViewer source={zoomed} onClose={() => (zoomed = null)} />
