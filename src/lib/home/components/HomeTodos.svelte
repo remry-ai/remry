@@ -2,6 +2,7 @@
   import { invalidateAll } from '$app/navigation';
   import { trpc } from '$shared/trpc/client';
   import type { TodoSummary } from '$api/attached/todo/operations';
+  import type { HomeTodoSort } from '$shared/types/home';
   import StatusDot from '$lib/todo/components/StatusDot.svelte';
   import PriorityBadge from '$lib/todo/components/PriorityBadge.svelte';
   import { nextStatus, formatTodoDate, type TodoStatus } from '$lib/todo/utils';
@@ -24,9 +25,11 @@
     readonly total: number;
     readonly page: number;
     readonly pageSize: number;
+    /** The sort in effect, which the server remembers per notebook when the URL doesn't name it. */
+    readonly sort: HomeTodoSort;
   }
 
-  const { todos, total, page, pageSize }: Props = $props();
+  const { todos, total, page, pageSize, sort }: Props = $props();
 
   let statusError = $state('');
 
@@ -43,7 +46,7 @@
   <header class="section-header">
     <h2>Todos <span class="count">{total}</span></h2>
     <div class="header-actions">
-      <div class="sort"><ParamToggle param="todoSort" options={SORT_OPTIONS} defaultValue="status" ariaLabel="Sort todos" /></div>
+      <div class="sort"><ParamToggle param="todoSort" options={SORT_OPTIONS} defaultValue="status" value={sort} ariaLabel="Sort todos" /></div>
       <a href="/app/todos" class="text-sm">All todos →</a>
     </div>
   </header>

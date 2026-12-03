@@ -15,19 +15,27 @@
     readonly options: readonly Option[];
     readonly defaultValue: string;
     readonly ariaLabel: string;
+    /**
+     * The choice in effect when the server remembers one the URL doesn't name (the home Todos
+     * sort): shown as current, and every choice, the default too, is then written to the URL so
+     * the server can tell a new pick from none.
+     */
+    readonly value?: string;
   }
 
-  const { param, options, defaultValue, ariaLabel }: Props = $props();
+  const { param, options, defaultValue, ariaLabel, value }: Props = $props();
 
   const current = $derived.by(() => {
-    const value = page.url.searchParams.get(param);
-    return value !== null && options.some((option) => option.id === value) ? value : defaultValue;
+    const asked = page.url.searchParams.get(param) ?? value ?? null;
+    return asked !== null && options.some((option) => option.id === asked) ? asked : defaultValue;
   });
 
-  const hrefFor = (value: string): string => {
+  // The default leaves the parameter out, unless the server remembers a choice (`value`): then
+  // leaving it out would bring that back, so the default is written too.
+  const hrefFor = (choice: string): string => {
     const url = new URL(page.url);
-    if (value === defaultValue) url.searchParams.delete(param);
-    else url.searchParams.set(param, value);
+    if (choice === defaultValue && value === undefined) url.searchParams.delete(param);
+    else url.searchParams.set(param, choice);
     return `${url.pathname}${url.search}`;
   };
 </script>

@@ -1,6 +1,6 @@
 import type { PageServerLoad } from './$types';
 import { trpc } from '$shared/trpc/client';
-import { FOCUS_TYPES, parseHomeTodoSort } from '$shared/types/home';
+import { FOCUS_TYPES, homeTodoSortCookie, resolveHomeTodoSort } from '$shared/types/home';
 import { parseTypedIdValue } from '$shared/utils/entity';
 import { notebookModel } from '$shared/modules/model';
 import { upcomingBirthdays } from '$shared/utils/birthday';
@@ -9,11 +9,14 @@ import { clampPage, parsePageParam } from '$lib/ui/pager';
 /** Open todos per page of the home Todos panel. */
 const TODO_PAGE_SIZE = 15;
 
-export const load: PageServerLoad = async ({ fetch, url, locals }) => {
+export const load: PageServerLoad = async ({ fetch, url, locals, cookies }) => {
   const client = trpc(fetch);
   const focus = parseTypedIdValue(url.searchParams.get('focus') ?? '', FOCUS_TYPES);
   const showBirthdays = notebookModel(locals.notebook.profile).homeWidgets.includes('birthdays');
-  const todoSort = parseHomeTodoSort(url.searchParams.get('todoSort'));
+  // The Todos sort picked last in this notebook is kept in a cookie, so coming back to Home keeps it.
+  const sortCookie = homeTodoSortCookie(locals.notebook.id);
+  const { sort: todoSort, remember } = resolveHomeTodoSort(url.searchParams.get('todoSort'), cookies.get(sortCookie));
+  if (remember) cookies.set(sortCookie, remember, { path: '/', httpOnly: true, sameSite: 'strict', maxAge: 60 * 60 * 24 * 365 });
   const todoPageQuery = (page: number) =>
     client.home.todos.query({ limit: TODO_PAGE_SIZE, offset: (page - 1) * TODO_PAGE_SIZE, sort: todoSort });
   const requestedPage = parsePageParam(url.searchParams.get('todoPage'));
@@ -37,6 +40,7 @@ export const load: PageServerLoad = async ({ fetch, url, locals }) => {
     : null;
   return {
     todos: todos.ok ? todos.value : { items: [], total: 0 },
+    todoSort,
     todoPage,
     todoPageSize: TODO_PAGE_SIZE,
     updates: updates.ok ? updates.value : [],

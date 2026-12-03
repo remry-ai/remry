@@ -21,8 +21,24 @@ export const HOME_TODO_SORTS = ['status', 'priority', 'created'] as const;
 export type HomeTodoSort = (typeof HOME_TODO_SORTS)[number];
 
 /** `?todoSort=` on the home page; anything unknown is the default, status. */
-export const parseHomeTodoSort = (value: string | null): HomeTodoSort =>
+export const parseHomeTodoSort = (value: string | null | undefined): HomeTodoSort =>
   HOME_TODO_SORTS.find((sort) => sort === value) ?? 'status';
+
+/** The cookie that remembers a notebook's home Todos sort, so coming back to Home keeps it. */
+export const homeTodoSortCookie = (notebookId: string): string => `wn-todo-sort-${notebookId}`;
+
+/**
+ * The home Todos sort to show: the one asked for (`?todoSort=`, which is then remembered), else
+ * the one remembered for the notebook, else status. `remember` is set when the choice is new.
+ */
+export const resolveHomeTodoSort = (
+  asked: string | null,
+  remembered: string | undefined
+): { readonly sort: HomeTodoSort; readonly remember: HomeTodoSort | null } => {
+  if (asked === null) return { sort: parseHomeTodoSort(remembered), remember: null };
+  const sort = parseHomeTodoSort(asked);
+  return { sort, remember: sort === parseHomeTodoSort(remembered) && remembered !== undefined ? null : sort };
+};
 
 /** One page of open todos, and how many are open in all. */
 export interface HomeTodoPage<T> {

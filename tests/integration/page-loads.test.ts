@@ -65,11 +65,13 @@ const fetchFor = (notebook: NotebookInfo) => async (input: RequestInfo | URL, in
 const runLoad = async (notebook: NotebookInfo, ids: Ids, route: string, load: Load): Promise<unknown> => {
   const id = ids[route.split('/')[2] ?? ''];
   const pathname = route.replace('[id]', id ?? 'missing');
+  const jar = new Map<string, string>();
   return load({
     fetch: fetchFor(notebook),
     params: { id },
     url: new URL(pathname, 'http://127.0.0.1'),
     locals: { notebook },
+    cookies: { get: (name: string) => jar.get(name), set: (name: string, value: string) => void jar.set(name, value) },
     parent: async () => ({}),
     depends: () => undefined,
     setHeaders: () => undefined

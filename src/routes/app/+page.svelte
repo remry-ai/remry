@@ -12,7 +12,7 @@
 
 <div class="page">
   <div class="home-grid">
-    <HomeTodos todos={data.todos.items} total={data.todos.total} page={data.todoPage} pageSize={data.todoPageSize} />
+    <HomeTodos todos={data.todos.items} total={data.todos.total} page={data.todoPage} pageSize={data.todoPageSize} sort={data.todoSort} />
     <RecentUpdates updates={data.updates} />
     {#if data.birthdays}<UpcomingBirthdays birthdays={data.birthdays} />{/if}
   </div>
