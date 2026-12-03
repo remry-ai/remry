@@ -166,7 +166,7 @@ export const updatePage = async (
   id: string,
   input: UpdatePageInput,
   options: { readonly fromSync?: boolean } = {}
-): Promise<Result<{ readonly id: string }>> => {
+): Promise<Result<{ readonly id: string; readonly path: string }>> => {
   const existing = await reg.prisma.page.findUnique({ where: { id }, select: { bodyType: true, content: true, prompt: true } });
   if (!existing) return err(new Error(`Page ${id} not found`));
   const writable = await ensureWritable(reg, 'PAGE', id);
@@ -202,7 +202,7 @@ export const updatePage = async (
     await syncMentions(reg, { entityType: 'PAGE', entityId: id }, linkedText(bodyType, content));
     await tidyEditorImages(reg, `pages/${id}`, linkedText(bodyType, content));
   }
-  return ok({ id });
+  return ok({ id, path: entityPath('PAGE', id) });
 };
 
 /** Deletes the page and its sub-pages at any depth, with what's attached to each and their relations. */

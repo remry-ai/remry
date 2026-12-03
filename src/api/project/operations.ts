@@ -223,7 +223,7 @@ export const updateProject = async (
     readonly daysPessimistic?: number | null;
     readonly parentId?: string | null;
   }
-): Promise<Result<{ readonly id: string }>> => {
+): Promise<Result<{ readonly id: string; readonly path: string }>> => {
   const existing = await reg.prisma.project.findFirst({ where: { id } });
   if (!existing) return err(new Error('Project not found'));
   const writable = await ensureWritable(reg, 'PROJECT', id);
@@ -253,7 +253,7 @@ export const updateProject = async (
       ...(input.parentId !== undefined && { parentId: input.parentId })
     }
   });
-  return ok({ id });
+  return ok({ id, path: entityPath('PROJECT', id) });
 };
 
 /**

@@ -23,6 +23,10 @@ export const entityPath = (entityType: EntityType, entityId: string): string => 
 export const docPath = (entityType: EntityType, entityId: string, docId: string): string =>
   `${entityPath(entityType, entityId)}?doc=${encodeURIComponent(docId)}`;
 
+/** App route for a todo: its entity's page with the todo popup open over it. */
+export const todoPath = (entityType: EntityType, entityId: string, todoId: string): string =>
+  `${entityPath(entityType, entityId)}?popup=todo&todo=${encodeURIComponent(todoId)}`;
+
 /** The type's singular name. A group's own page says its kind instead (Team, Family). */
 export const entityTypeLabel = (entityType: EntityType): string => ENTITY_DESCRIPTORS[entityType].singular;
 

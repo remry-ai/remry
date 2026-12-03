@@ -136,7 +136,7 @@ export const addLink = async (
   entityType: EntityType,
   entityId: string,
   input: { readonly url: string; readonly title?: string; readonly synced?: boolean; readonly sourceEditedAt?: Date; readonly syncSource?: boolean }
-): Promise<Result<{ readonly id: string }>> => {
+): Promise<Result<{ readonly id: string; readonly path: string }>> => {
   const source = checkSyncSource(entityType, input.syncSource);
   if (!source.ok) return err(source.error);
   // A file link is made only by uploading the file (uploadLinkFile), so it always points into the entity's own folder.
@@ -154,7 +154,7 @@ export const addLink = async (
       syncSource: input.syncSource ?? false
     }
   });
-  return ok({ id: link.id });
+  return ok({ id: link.id, path: entityPath(entityType, entityId) });
 };
 
 /** File names longer than a link's title may be (200) keep their end, where the extension is. */
@@ -245,7 +245,7 @@ export const updateLink = async (
   reg: Pick<Registry, 'prisma' | 'now'>,
   id: string,
   input: UpdateLinkInput
-): Promise<Result<{ readonly id: string }>> => {
+): Promise<Result<{ readonly id: string; readonly path: string }>> => {
   const existing = await reg.prisma.link.findUnique({ where: { id }, select: SUMMARY_SELECT });
   if (!existing) return err(new Error('Link not found. Find it with link.list --entityType --entityId.'));
   if (input.text !== undefined && input.text !== null && !ownFileKey(existing)) {
@@ -264,7 +264,7 @@ export const updateLink = async (
       ...(input.syncSource !== undefined ? { syncSource: input.syncSource } : {})
     }
   });
-  return ok({ id });
+  return ok({ id, path: entityPath(existing.entityType as EntityType, existing.entityId) });
 };
 
 /** Also deletes what's attached to the link and its relations, and a file link's file. */

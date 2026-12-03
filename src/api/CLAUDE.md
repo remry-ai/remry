@@ -69,6 +69,8 @@ export const updateNote = async (
 
 ## Result
 
+Every write returns the `path` of what it made or changed (an entity's page, a doc as `docPath`, a todo as `todoPath`, a note, link or check-in as its entity's), beside its `id`: the MCP server puts a `url` beside a result's `path` (`cli/app-links.ts`), which Claude links at the end of its reply, so a write returning only `{ id }` leaves Claude nothing to link.
+
 Operations that can fail return `Result<T>`: `ok(value)` or `err(new Error(message))`. The message travels to the UI and the CLI as JSON (`err()` makes it serializable), so write messages a reader can act on. "chart block at line 12: series.0.values has 2 values but there are 3 labels" beats "Invalid input".
 
 ## tRPC

@@ -142,7 +142,7 @@ export const addDoc = async (
   entityType: EntityType,
   entityId: string,
   input: { readonly title: string; readonly bodyType?: BodyType }
-): Promise<Result<{ readonly id: string }>> => {
+): Promise<Result<{ readonly id: string; readonly path: string }>> => {
   if (!acceptsDocs(entityType)) {
     return err(new Error("Wiki pages don't take docs. Write it into the page's content with page.update, or add a sub-page with page.create --parentId <pageId>."));
   }
@@ -166,7 +166,7 @@ export const addDoc = async (
       sortOrder: (maxOrder._max.sortOrder ?? 0) + 1
     }
   });
-  return ok({ id: doc.id });
+  return ok({ id: doc.id, path: docPath(entityType, entityId, doc.id) });
 };
 
 /**
@@ -247,7 +247,7 @@ export const updateDoc = async (
   id: string,
   input: UpdateDocInput,
   options: WriteOptions = {}
-): Promise<Result<{ readonly id: string }>> => {
+): Promise<Result<{ readonly id: string; readonly path: string }>> => {
   const existing = await reg.prisma.doc.findUnique({ where: { id } });
   if (!existing) return err(new Error('Doc not found'));
   const writable = await ensureWritable(reg, existing.entityType, existing.entityId);
@@ -278,7 +278,8 @@ export const updateDoc = async (
     await syncMentions(reg, { entityType: 'DOC', entityId: id }, linkedText(bodyType, content));
     await tidyEditorImages(reg, `docs/${id}`, linkedText(bodyType, content));
   }
-  return ok({ id });
+  // Where it is now: on the entity it moved to, if it moved.
+  return ok({ id, path: docPath(move.value?.entityType ?? (existing.entityType as EntityType), move.value?.entityId ?? existing.entityId, id) });
 };
 
 /** Also deletes what's attached to the doc (its file links among them), its relations, and its folder once the rows are gone. */

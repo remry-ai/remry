@@ -120,7 +120,7 @@ export interface UpdatePersonInput {
   readonly extensions?: PersonExtensionsPatch;
 }
 
-export const updatePerson = async (reg: Reg, id: string, input: UpdatePersonInput): Promise<Result<{ readonly id: string }>> => {
+export const updatePerson = async (reg: Reg, id: string, input: UpdatePersonInput): Promise<Result<{ readonly id: string; readonly path: string }>> => {
   if (!(await reg.prisma.person.findUnique({ where: { id }, select: { id: true } }))) return err(notFound(id));
   const writable = await ensureWritable(reg, 'PERSON', id);
   if (!writable.ok) return err(writable.error);
@@ -136,7 +136,7 @@ export const updatePerson = async (reg: Reg, id: string, input: UpdatePersonInpu
   }
   const extended = await applyExtensions(reg, id, input.extensions);
   if (!extended.ok) return err(extended.error);
-  return ok({ id });
+  return ok({ id, path: entityPath('PERSON', id) });
 };
 
 /** Also deletes what's attached to the person and their relations, and clears them as an owner. */

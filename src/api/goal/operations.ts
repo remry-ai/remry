@@ -222,7 +222,7 @@ export const updateGoal = async (
   reg: Pick<Registry, 'prisma'>,
   id: string,
   input: UpdateGoalInput
-): Promise<Result<{ readonly id: string }>> => {
+): Promise<Result<{ readonly id: string; readonly path: string }>> => {
   const existing = await reg.prisma.goal.findUnique({ where: { id }, select: { id: true } });
   if (!existing) return err(new Error(`Goal ${id} not found`));
   const writable = await ensureWritable(reg, 'GOAL', id);
@@ -249,7 +249,7 @@ export const updateGoal = async (
       ...(input.target !== undefined && { target: input.target })
     }
   });
-  return ok({ id });
+  return ok({ id, path: entityPath('GOAL', id) });
 };
 
 /**
@@ -289,7 +289,7 @@ export interface CheckInInput {
 export const addCheckIn = async (
   reg: Pick<Registry, 'prisma' | 'now'>,
   input: CheckInInput
-): Promise<Result<{ readonly id: string }>> => {
+): Promise<Result<{ readonly id: string; readonly path: string }>> => {
   if (input.value === undefined && input.status === undefined && !input.comment?.trim()) {
     return err(new Error('A check-in needs a value, a status or a comment'));
   }
@@ -309,13 +309,13 @@ export const addCheckIn = async (
   });
   if (input.status === undefined) {
     const row = await create;
-    return ok({ id: row.id });
+    return ok({ id: row.id, path: entityPath('GOAL', input.goalId) });
   }
   const [row] = await reg.prisma.$transaction([
     create,
     reg.prisma.goal.update({ where: { id: input.goalId }, data: { status: input.status } })
   ]);
-  return ok({ id: row.id });
+  return ok({ id: row.id, path: entityPath('GOAL', input.goalId) });
 };
 
 export const removeCheckIn = async (

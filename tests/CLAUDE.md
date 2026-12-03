@@ -45,7 +45,7 @@
   - `search`: every trigger present, each kind of text found, stemming, phrases/OR/exclusions, type and `within` filters, re-indexing on update and delete (including cleanup), archived rows hidden, `search.recall` with unlinked mentions and caps
   - `backup`: change detection, hard links, restore round trip, snapshots kept per notebook, refusal while the app runs
   - `cli`: `bin/remry` from another directory with no server, including `--notebook`
-  - `mcp`: `remry mcp` over stdio: tool list, calls (including `search_query` and `search_recall`, free, and a fourth drawing refused until `license_activate`), the `notebook` argument, errors as tool results, a `url` beside each app `path`, a file uploaded as a link and read back (`link_upload`, `link_read`: text as text, an image as an image part), stdout kept to protocol messages
+  - `mcp`: `remry mcp` over stdio: tool list, calls (including `search_query` and `search_recall`, free, and a fourth drawing refused until `license_activate`), the `notebook` argument, errors as tool results, a `url` beside each app `path` (also after every kind of write: a page, person, doc and todo updated, a doc, todo and note added), a file uploaded as a link and read back (`link_upload`, `link_read`: text as text, an image as an image part), stdout kept to protocol messages
 - Run: `bun run test:integration`
 
 ## Manual verification

@@ -1,3 +1,4 @@
+import { entityPath } from '$shared/utils/entity';
 import type { Registry } from '$shared/registry';
 import { ok, err, type Result } from '$shared/utils';
 import { ensureAttachable, ensureWritable } from '$api/_archive';
@@ -42,7 +43,7 @@ export const addNote = async (
   entityType: EntityType,
   entityId: string,
   input: { readonly content: string; readonly parentId?: string }
-): Promise<Result<{ readonly id: string }>> => {
+): Promise<Result<{ readonly id: string; readonly path: string }>> => {
   const writable = await ensureAttachable(reg, entityType, entityId);
   if (!writable.ok) return err(writable.error);
   if (input.parentId) {
@@ -60,14 +61,14 @@ export const addNote = async (
     }
   });
   await syncMentions(reg, { entityType: 'NOTE', entityId: note.id }, input.content);
-  return ok({ id: note.id });
+  return ok({ id: note.id, path: entityPath(entityType, entityId) });
 };
 
 export const updateNote = async (
   reg: Pick<Registry, 'prisma'>,
   id: string,
   input: { readonly content: string }
-): Promise<Result<{ readonly id: string }>> => {
+): Promise<Result<{ readonly id: string; readonly path: string }>> => {
   const existing = await reg.prisma.note.findUnique({ where: { id } });
   if (!existing) return err(new Error('Note not found'));
   const writable = await ensureWritable(reg, existing.entityType, existing.entityId);
@@ -75,7 +76,7 @@ export const updateNote = async (
 
   await reg.prisma.note.update({ where: { id }, data: { content: input.content } });
   await syncMentions(reg, { entityType: 'NOTE', entityId: id }, input.content);
-  return ok({ id });
+  return ok({ id, path: entityPath(existing.entityType as EntityType, existing.entityId) });
 };
 
 /** Also deletes its replies, what's attached to it or them, and their relations. */

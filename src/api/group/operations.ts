@@ -129,7 +129,7 @@ export interface UpdateGroupInput {
   readonly kind?: string;
 }
 
-export const updateGroup = async (reg: Reg, id: string, input: UpdateGroupInput): Promise<Result<{ readonly id: string }>> => {
+export const updateGroup = async (reg: Reg, id: string, input: UpdateGroupInput): Promise<Result<{ readonly id: string; readonly path: string }>> => {
   const existing = await reg.prisma.group.findUnique({ where: { id }, select: { kind: true } });
   if (!existing) return err(notFound(id));
   const writable = await ensureWritable(reg, 'GROUP', id);
@@ -157,7 +157,7 @@ export const updateGroup = async (reg: Reg, id: string, input: UpdateGroupInput)
       ...(input.kind !== undefined && { kind: input.kind })
     }
   });
-  return ok({ id });
+  return ok({ id, path: entityPath('GROUP', id) });
 };
 
 /** Also deletes what's attached to the group and its relations, and clears it as an owner. */

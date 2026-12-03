@@ -3,7 +3,7 @@ import { ok, err, type Result } from '$shared/utils';
 import { ensureAttachable, ensureWritable } from '$api/_archive';
 import type { ArchiveFilter, EntityType, TodoRecurrence, TodoStatus } from '$shared/types/enums';
 import { nextOccurrence } from '$shared/utils/recurrence';
-import { entityPath } from '$shared/utils/entity';
+import { entityPath, todoPath } from '$shared/utils/entity';
 import { resolveEntityLabel, resolveEntityLabels } from '$api/_entity-labels';
 import { loadArchivedIds, notAttachedToArchived } from '$api/_archive';
 import { planEntityCleanup, removeFiles } from '$api/_entity-cleanup';
@@ -111,7 +111,7 @@ interface CreateTodoInput {
 export const createTodo = async (
   reg: Pick<Registry, 'prisma'>,
   input: CreateTodoInput
-): Promise<Result<{ readonly id: string }>> => {
+): Promise<Result<{ readonly id: string; readonly path: string }>> => {
   const writable = await ensureAttachable(reg, input.entityType, input.entityId);
   if (!writable.ok) return err(writable.error);
   const todo = await reg.prisma.todo.create({
@@ -126,7 +126,7 @@ export const createTodo = async (
     }
   });
 
-  return ok({ id: todo.id });
+  return ok({ id: todo.id, path: todoPath(input.entityType, input.entityId, todo.id) });
 };
 
 interface UpdateTodoInput {
@@ -143,9 +143,10 @@ export const updateTodo = async (
   reg: Pick<Registry, 'prisma' | 'now'>,
   id: string,
   input: UpdateTodoInput
-): Promise<Result<{ readonly id: string; readonly nextId?: string }>> => {
+): Promise<Result<{ readonly id: string; readonly path: string; readonly nextId?: string }>> => {
   const existing = await reg.prisma.todo.findFirst({ where: { id } });
   if (!existing) return err(new Error('Todo not found'));
+  const path = todoPath(existing.entityType as EntityType, existing.entityId, id);
   const writable = await ensureWritable(reg, existing.entityType, existing.entityId);
   if (!writable.ok) return err(writable.error);
 
@@ -167,7 +168,7 @@ export const updateTodo = async (
   const completing = input.status === 'COMPLETE' && existing.status !== 'COMPLETE';
   if (!completing || !recurrence) {
     await reg.prisma.todo.update({ where: { id }, data });
-    return ok({ id });
+    return ok({ id, path });
   }
 
   // The recurrence moves to the next todo, so reopening this one doesn't make a second.
@@ -186,7 +187,7 @@ export const updateTodo = async (
       }
     })
   ]);
-  return ok({ id, nextId: next.id });
+  return ok({ id, path, nextId: next.id });
 };
 
 /** Also deletes what's attached to the todo and its relations. */

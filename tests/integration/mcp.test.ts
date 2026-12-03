@@ -88,6 +88,21 @@ describe('remry mcp', () => {
     expect(JSON.parse((await callTool('backup_list', { notebook: 'other' })).text)).toEqual({ notebook: 'other', snapshots: [] });
   });
 
+  it('gives a link to what every write changed, so Claude can show it', async () => {
+    const link = (text: string) => (JSON.parse(text) as { url?: string }).url ?? '';
+    const appUrl = (path: string) => new RegExp(`^http://localhost:\\d+${path.replace(/[?]/g, '\\?')}[?&]notebook=[^&]+&open=app$`);
+    const page = JSON.parse((await callTool('page_create', { title: 'MCP links page' })).text) as { id: string };
+    expect(link((await callTool('page_update', { id: page.id, content: 'Changed' })).text)).toMatch(appUrl(`/app/wiki/${page.id}`));
+    expect(link((await callTool('person_update', { id: 'person_alice', email: 'alice@example.com' })).text)).toMatch(appUrl('/app/people/person_alice'));
+    const doc = JSON.parse((await callTool('doc_add', { entityType: 'PERSON', entityId: 'person_alice', title: 'MCP links doc' })).text) as { id: string; url: string };
+    expect(doc.url).toMatch(appUrl(`/app/people/person_alice?doc=${doc.id}`));
+    expect(link((await callTool('doc_update', { id: doc.id, content: 'Changed' })).text)).toMatch(appUrl(`/app/people/person_alice?doc=${doc.id}`));
+    const todo = JSON.parse((await callTool('todo_create', { title: 'MCP links todo', entityType: 'PERSON', entityId: 'person_bob' })).text) as { id: string; url: string };
+    expect(todo.url).toMatch(appUrl(`/app/people/person_bob?popup=todo&todo=${todo.id}`));
+    expect(link((await callTool('todo_update', { id: todo.id, priority: 2 })).text)).toMatch(appUrl(`/app/people/person_bob?popup=todo&todo=${todo.id}`));
+    expect(link((await callTool('note_add', { entityType: 'PERSON', entityId: 'person_carol', content: 'A note' })).text)).toMatch(appUrl('/app/people/person_carol'));
+  });
+
   it('writes and reads the notebook, keeping schema types', async () => {
     const created = await callTool('person_create', { name: '2024 Mika Tanaka', extensions: { org: { title: '2024' } } });
     expect(created.isError).toBe(false);

@@ -116,12 +116,15 @@ describe('updateDoc', () => {
     const relation = relationMock();
     const reg = createTestRegistry({
       prisma: {
-        doc: { findUnique: vi.fn().mockResolvedValue({ id: 'doc_1' }), update },
+        doc: { findUnique: vi.fn().mockResolvedValue({ id: 'doc_1', entityType: 'PROJECT', entityId: 'proj_1' }), update },
+        project: { findUnique: vi.fn().mockResolvedValue({ id: 'proj_1', archivedAt: null }) },
         relation
       } as unknown as Registry['prisma']
     });
 
-    await updateDoc(reg, 'doc_1', { content: 'x' });
+    const result = await updateDoc(reg, 'doc_1', { content: 'x' });
+    // Its path, so Claude's tools can link what changed.
+    expect(result.ok && result.value).toEqual({ id: 'doc_1', path: '/app/projects/proj_1?doc=doc_1' });
     expect(update).toHaveBeenCalledWith({
       where: { id: 'doc_1' },
       data: { content: 'x' }
