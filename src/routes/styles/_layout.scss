@@ -102,21 +102,30 @@
   align-items: center;
   gap: var(--sp-5);
 }
-// A list whose rows' actions drop to a line of their own on a phone, right-aligned under the
-// row's text, so a long title keeps the width (a checklist's items). On wider screens it's a
-// plain list.
+// A list whose rows' actions drop to a footer of their own on a phone: a band across the whole
+// bottom of the row, under a hairline, its buttons spread evenly, so a long title keeps the width
+// (a checklist's items). Always shown there, as on a touch screen. On wider screens it's a plain list.
 .list.actions-below .list-row {
   @include mobile {
     flex-wrap: wrap;
     row-gap: 0;
-    padding-bottom: var(--sp-2);
-    // Pulled up to the text it acts on, with the room before the next item instead.
+    padding-bottom: 0;
+    margin-bottom: var(--sp-2);
+    .row-actions { opacity: 1; }
     > .row-actions:last-child, > .row-action-groups {
       flex-basis: 100%;
-      justify-content: flex-end;
-      margin-top: calc(-1 * var(--sp-2));
+      margin-top: var(--sp-1);
+      border-top: 1px solid var(--border);
+      border-radius: 0 0 var(--r-sm) var(--r-sm);
+      background: var(--surface-2);
     }
-    .row-action-groups { gap: var(--sp-4); }
+    > .row-actions:last-child > .row-action-groups { flex: 1; }
+    // The groups' buttons as one evenly spread row.
+    .row-action-groups {
+      justify-content: space-around;
+      gap: 0;
+      > .row-actions { display: contents; }
+    }
   }
 }
 .list.divided .list-row {
