@@ -77,6 +77,13 @@ export const notebookArgumentSchema = { type: 'string' } as const;
 /** The `notebook.*` procedures manage notebooks themselves, so they take no notebook argument. */
 const isNotebookScoped = (procedure: string): boolean => !procedure.startsWith('notebook.');
 
+// Writes to a notebook's items end with the rule to link what they changed. It's in the server
+// instructions too, but a client may cut those short (mcp-instructions.ts), and a tool's own
+// description is what Claude reads as it calls it. Deletes have nothing left to link, and these
+// change no item.
+const NO_ITEM_LINK = /^(notebook|license|remoteAccess|app)\./;
+export const LINK_WHAT_CHANGED = ' Then end your reply with a link to what changed: the `url` in the result, or its entity\'s.';
+
 export const toolFromProcedure = (procedure: ProcedureMeta): McpTool => {
   const reads = procedure.type === 'query';
   const destructive = !reads && DESTRUCTIVE.test(procedure.name);
@@ -89,7 +96,9 @@ export const toolFromProcedure = (procedure: ProcedureMeta): McpTool => {
   return {
     name: toolName(procedure.name),
     // The procedure's own description; the server instructions say the rest once, not 100 times.
-    description: procedure.description ?? `The \`${procedure.name}\` procedure, with the same inputs as \`remry ${procedure.name}\`.`,
+    description:
+      (procedure.description ?? `The \`${procedure.name}\` procedure, with the same inputs as \`remry ${procedure.name}\`.`) +
+      (reads || destructive || NO_ITEM_LINK.test(procedure.name) ? '' : LINK_WHAT_CHANGED),
     inputSchema: base,
     annotations: { readOnlyHint: reads, destructiveHint: destructive, openWorldHint: false }
   };

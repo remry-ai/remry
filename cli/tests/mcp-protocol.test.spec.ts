@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { PROTOCOL_VERSIONS, handleMessage, leaveOutEmpty, notebookArgumentSchema, resultFromOutcome, splitNotebookArgument, stringifyTextArguments, toolFromProcedure, withAttachment, type McpContext } from '../mcp-protocol';
+import { PROTOCOL_VERSIONS, handleMessage, leaveOutEmpty, notebookArgumentSchema, resultFromOutcome, splitNotebookArgument, stringifyTextArguments, toolFromProcedure, withAttachment, LINK_WHAT_CHANGED, type McpContext } from '../mcp-protocol';
 
 const personCreate = toolFromProcedure({
   name: 'person.create',
@@ -30,7 +30,7 @@ describe('toolFromProcedure', () => {
       required: ['name'],
       additionalProperties: false
     });
-    expect(personCreate.description).toBe('Creates a person.');
+    expect(personCreate.description).toBe(`Creates a person.${LINK_WHAT_CHANGED}`);
   });
 
   it('falls back to naming the procedure when it has no description', () => {
@@ -178,5 +178,21 @@ describe('stringifyTextArguments', () => {
   it('leaves strings, nulls, fields that take objects and unknown fields as they are', () => {
     const args = { title: 'Flow', content: null, extensions: { org: {} }, tags: ['a'], other: { a: 1 } };
     expect(stringifyTextArguments(args, schema)).toEqual(args);
+  });
+});
+
+describe('write tools', () => {
+  const tool = (name: string, type: 'query' | 'mutation') => toolFromProcedure({ name, type, description: 'Does it.', inputSchema: { type: 'object' } });
+
+  it('say to link what they changed, since a client may cut the server instructions short', () => {
+    for (const name of ['page.update', 'todo.create', 'doc.add', 'person.update']) {
+      expect(tool(name, 'mutation').description).toBe(`Does it.${LINK_WHAT_CHANGED}`);
+    }
+  });
+
+  it('leave it out of reads, deletes and calls that change no item', () => {
+    for (const [name, type] of [['page.get', 'query'], ['entity.delete', 'mutation'], ['tag.detach', 'mutation'], ['license.activate', 'mutation'], ['notebook.create', 'mutation']] as const) {
+      expect(tool(name, type).description).toBe('Does it.');
+    }
   });
 });
