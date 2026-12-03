@@ -252,7 +252,7 @@
 <div class="checklist">
   {#if rows.length > 0}
     <ProgressBar value={done / rows.length} tone={done === rows.length ? 'success' : 'accent'} label="{done} of {rows.length} done" />
-    <ul class="list actions-below" aria-label={title} bind:this={listEl}>
+    <ul class="list stacked-actions" aria-label={title} bind:this={listEl}>
       {#each rows as row, i (row.id)}
         {#if picking?.rowId === row.id}
           <li class="list-row picking">{@render picker(`Link “${row.text}” to`)}</li>
