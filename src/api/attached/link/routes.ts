@@ -21,7 +21,7 @@ export const linkRouter = router({
     .query(({ ctx, input }) => listLinks(ctx.reg, input.entityType, input.entityId)),
 
   find: procedure
-    .meta({ description: 'Finds the entity linked to a URL (or to URLs containing text). Call before importing from another tool, to update instead of duplicating.' })
+    .meta({ description: 'Finds the entity linked to a URL (or to URLs containing text). Call before importing from another tool (Linear, Notion, Jira), and update the entity it finds instead of duplicating it; attach a link to the source (link.add, synced: true) on anything you create.' })
     .input(z.object({
       url: z.string().min(1).max(2000).optional(),
       contains: z.string().min(1).max(200).optional()
@@ -47,7 +47,7 @@ export const linkRouter = router({
     }),
 
   read: procedure
-    .meta({ description: "Reads a file uploaded as a link (a url starting storage://): its saved text when it has one, else the file (a text file's text, or an image or PDF to look at). original: true opens the file itself. Not for an outside link: read that with its own tool." })
+    .meta({ description: "Reads a file uploaded as a link (a url starting storage://): its saved text when it has one, else the file (a text file's text, or an image or PDF to look at). original: true opens the file itself: use it only when the question needs what text can't hold (a chart, the layout, handwriting, a [Figure: …] line) or the user points you at the file. After reading a PDF or image with textSaved false, save its text with link.update so later reads skip the file. Not for an outside link: read that with its own tool." })
     .input(z.object({ id: z.string(), original: z.boolean().optional() }))
     .query(({ ctx, input }) => readLinkFile(ctx.reg, input.id, { original: input.original })),
 
@@ -95,7 +95,7 @@ export const linkRouter = router({
     .query(({ ctx, input }) => getFileLinkConversion(ctx.pdfConverter, ctx.notebook.id, input.entityType, input.entityId)),
 
   markSynced: procedure
-    .meta({ description: "Records that an entity was updated from its linked source now, or checked and found current. Pass sourceEditedAt, the source's own last-edited time, so the next check compares that instead of reading the source." })
+    .meta({ description: "Records that an entity was updated from its linked source now, or checked and found current. Pass sourceEditedAt, the source's own last-edited time, so the next check compares that instead of reading the source. Before re-reading a source, compare its own last-edited time with the link's sourceEditedAt: when it's no later, nothing changed, so call this with that time and skip reading it." })
     .input(z.object({ id: z.string(), sourceEditedAt: z.coerce.date().optional() }))
     .mutation(async ({ ctx, input }) => {
       const marked = await markLinkSynced(ctx.reg, input.id, input.sourceEditedAt);

@@ -82,7 +82,7 @@ const isNotebookScoped = (procedure: string): boolean => !procedure.startsWith('
 // description is what Claude reads as it calls it. Deletes have nothing left to link, and these
 // change no item.
 const NO_ITEM_LINK = /^(notebook|license|remoteAccess|app)\./;
-export const LINK_WHAT_CHANGED = ' Then end your reply with a link to what changed: the `url` in the result, or its entity\'s.';
+export const LINK_WHAT_CHANGED = ' Link what changed in your reply.';
 
 export const toolFromProcedure = (procedure: ProcedureMeta): McpTool => {
   const reads = procedure.type === 'query';

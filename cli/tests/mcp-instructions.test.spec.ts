@@ -3,16 +3,16 @@
 // past the cut, and the requested-sync and data-folder rules were dropped altogether.
 
 import { describe, it, expect } from 'vitest';
-import { CLIENT_INSTRUCTIONS_LIMIT, ESSENTIAL_INSTRUCTIONS, INSTRUCTIONS } from '../mcp-instructions';
+import { CLIENT_INSTRUCTIONS_LIMIT, INSTRUCTIONS } from '../mcp-instructions';
 
 const ESSENTIAL_RULES = [
   'Call notebook_list first',
   'After any write, end your reply with a markdown link to each item you created or changed',
-  'every create, update and add returns a `url`',
+  'each write returns a `url`',
   'Reach Remry only through these tools',
-  'Confirm with the user before any delete',
-  'call backup_snapshot first',
-  'refuse a name already in use',
+  'Confirm before any delete',
+  'Call backup_snapshot before',
+  'refuse a used name',
   'call sync_needed once',
   'search_query',
   'never as markdown in its text',
@@ -20,9 +20,8 @@ const ESSENTIAL_RULES = [
 ];
 
 describe('the MCP server instructions', () => {
-  it('fit their essentials within what Claude Code keeps', () => {
-    expect(ESSENTIAL_INSTRUCTIONS.length).toBeLessThanOrEqual(CLIENT_INSTRUCTIONS_LIMIT);
-    expect(INSTRUCTIONS.startsWith(ESSENTIAL_INSTRUCTIONS)).toBe(true);
+  it('fit whole within what Claude Code keeps, with room to spare', () => {
+    expect(INSTRUCTIONS.length).toBeLessThanOrEqual(CLIENT_INSTRUCTIONS_LIMIT * 0.75);
   });
 
   it.each(ESSENTIAL_RULES)('keep "%s" inside the first 4096 characters', (rule) => {
