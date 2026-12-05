@@ -172,6 +172,8 @@
       await onSave(toSave);
       // Unless a reload during the save already reset the draft and what's saved (docs reload, wiki pages don't).
       if (draft === snapshot) saved = snapshot;
+      // Saved, it shows as it reads, wiki page and doc alike; text typed during the save keeps the editor open.
+      if (draft === saved) mode = 'preview';
     } catch (e: unknown) {
       error = messageOf(e);
     } finally {
