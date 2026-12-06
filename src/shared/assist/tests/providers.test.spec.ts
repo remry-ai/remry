@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { BOB_TOOL_GROUPS, bobProvider, buildBobArgs, parseBobOutput } from '../providers/bob';
 import { claudeProvider } from '../providers/claude';
 import { COPILOT_PROMPT, buildCopilotArgs, copilotProvider, linkHosts, parseCopilotOutput } from '../providers/copilot';
 import { PROMPT_DIR, notFoundWarning } from '../providers/provider';
@@ -49,9 +50,49 @@ describe('copilotProvider', () => {
   });
 });
 
+describe('bobProvider', () => {
+  const disabled = (args: readonly string[]): readonly string[] => args[args.indexOf('--disable-tool-groups') + 1]!.split(',');
+
+  it('runs headless in ask mode with the prompt on stdin, MCP and subagents off', () => {
+    const chat = bobProvider.invocation({ kind: 'chat', prompt: 'x'.repeat(100_000) });
+    expect(chat.stdin).toHaveLength(100_000);
+    expect(chat.promptFile).toBeUndefined();
+    expect(chat.env).toEqual({ BOB_SESSION: undefined });
+    expect(chat.args.slice(0, 3)).toEqual(['run', '--mode', 'ask']);
+    const pairs = chat.args.map((a, i) => `${a} ${chat.args[i + 1] ?? ''}`);
+    expect(pairs).toEqual(expect.arrayContaining(['-f json']));
+    expect(chat.args).toEqual(expect.arrayContaining(['--disable-mcp', '--disable-subagents']));
+    expect(chat.args).not.toContain('--accept-license');
+    expect(bobProvider.invocation({ kind: 'convert', fileName: 'scan.pdf' }).stdin).toContain('./scan.pdf');
+  });
+
+  it('turns off every tool group a task does not need: none for chat, files to convert, files and web fetch to sync', () => {
+    expect(disabled(buildBobArgs('chat'))).toEqual([...BOB_TOOL_GROUPS]);
+    expect(BOB_TOOL_GROUPS.filter((g) => !disabled(buildBobArgs('convert')).includes(g))).toEqual(['read']);
+    expect(BOB_TOOL_GROUPS.filter((g) => !disabled(buildBobArgs('sync')).includes(g))).toEqual(['read', 'browser']);
+    for (const kind of ['chat', 'convert', 'sync'] as const) {
+      expect(disabled(buildBobArgs(kind))).toEqual(expect.arrayContaining(['edit', 'execute', 'command', 'mcp', 'subagent', 'mode']));
+    }
+  });
+
+  it('reads the result line, a wrapping fence and an unreadable file, and says why a run failed', () => {
+    const result = (text: string | null) => JSON.stringify({ type: 'result', status: 'success', stats: {}, last_message: text });
+    expect(parseBobOutput(`${result('Hello')}\n`, 'chat')).toEqual({ ok: true, value: 'Hello' });
+    expect(parseBobOutput(`log line\n${result('```markdown\n# Title\n```')}`, 'convert')).toEqual({ ok: true, value: '# Title' });
+    const unreadable = parseBobOutput(result('CANNOT_READ: the file is empty'), 'convert');
+    expect(!unreadable.ok && unreadable.error.message).toBe("Bob couldn't read the file: the file is empty Nothing was changed.");
+    expect(parseBobOutput(result(null), 'chat').ok).toBe(false);
+    const limit = parseBobOutput(`${JSON.stringify({ type: 'error', severity: 'error', message: 'The task reached the maximum of 5 turns.' })}\n${result('')}`, 'chat');
+    expect(!limit.ok && limit.error.message).toBe("Bob couldn't reply: The task reached the maximum of 5 turns.");
+    const none = parseBobOutput('', 'chat');
+    expect(!none.ok && none.error.message).toMatch(/^Bob couldn't reply/);
+  });
+});
+
 describe('the registry and the choice', () => {
   it('lists every provider once and finds each by id', () => {
-    expect(LLM_PROVIDERS.map((p) => p.id)).toEqual(['claude', 'copilot']);
+    expect(LLM_PROVIDERS.map((p) => p.id)).toEqual(['claude', 'copilot', 'bob']);
+    expect(llmProvider('bob')).toBe(bobProvider);
     expect(llmProvider('copilot')).toBe(copilotProvider);
   });
 
@@ -67,7 +108,8 @@ describe('the registry and the choice', () => {
       current: 'copilot',
       providers: [
         { id: 'claude', name: 'Claude Code CLI', installed: false, installHint: claudeProvider.installHint },
-        { id: 'copilot', name: 'GitHub Copilot CLI', installed: true, installHint: copilotProvider.installHint }
+        { id: 'copilot', name: 'GitHub Copilot CLI', installed: true, installHint: copilotProvider.installHint },
+        { id: 'bob', name: 'IBM Bob Shell', installed: false, installHint: bobProvider.installHint }
       ]
     });
   });

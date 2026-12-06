@@ -1,4 +1,4 @@
-// Finding and running the local assistant CLI (Claude Code, GitHub Copilot…). Shared by the file
+// Finding and running the local assistant CLI (Claude Code, GitHub Copilot, IBM Bob…). Shared by the file
 // converter, the page chat and Sync now; each keeps its jobs in memory, one local process.
 
 import { spawn } from 'node:child_process';
@@ -24,7 +24,20 @@ export interface ClaudeRunOptions {
   readonly timeoutMs: number;
   /** Written to stdin, then closed. Without it stdin is ignored. */
   readonly stdin?: string;
+  /** Changes to the inherited environment: a value sets a variable, `undefined` unsets it. */
+  readonly env?: Readonly<Record<string, string | undefined>>;
 }
+
+/** This process's environment with `changes` applied, or undefined (inherit it) when there are none. */
+const childEnv = (changes: Readonly<Record<string, string | undefined>> | undefined): NodeJS.ProcessEnv | undefined => {
+  if (changes === undefined) return undefined;
+  const env: NodeJS.ProcessEnv = { ...process.env };
+  for (const [name, value] of Object.entries(changes)) {
+    if (value === undefined) delete env[name];
+    else env[name] = value;
+  }
+  return env;
+};
 
 const isExecutable = (path: string): boolean => {
   try {
@@ -65,6 +78,7 @@ export const runClaude = (cliPath: string, args: readonly string[], options: Cla
     const cmd = command(cliPath, args);
     const child = spawn(cmd.file, [...cmd.args], {
       cwd: options.cwd,
+      env: childEnv(options.env),
       stdio: [options.stdin === undefined ? 'ignore' : 'pipe', 'pipe', 'pipe'],
       windowsVerbatimArguments: cmd.verbatim,
       windowsHide: true
@@ -95,13 +109,13 @@ export interface LlmRunOptions {
 export const runLlm = async (llm: LocatedLlm, task: LlmTask, options: LlmRunOptions): Promise<ClaudeRun> => {
   const invocation = llmProvider(llm.provider).invocation(task);
   if (invocation.promptFile === undefined) {
-    return runClaude(llm.path, invocation.args, { cwd: options.cwd ?? tmpdir(), timeoutMs: options.timeoutMs, stdin: invocation.stdin });
+    return runClaude(llm.path, invocation.args, { cwd: options.cwd ?? tmpdir(), timeoutMs: options.timeoutMs, stdin: invocation.stdin, env: invocation.env });
   }
   const dir = await mkdtemp(join(tmpdir(), 'remry-prompt-'));
   try {
     await writeFile(join(dir, PROMPT_FILE), invocation.promptFile, { encoding: 'utf8', mode: 0o600 });
     const args = invocation.args.map((arg) => arg.split(PROMPT_DIR).join(dir));
-    return await runClaude(llm.path, args, { cwd: options.cwd ?? dir, timeoutMs: options.timeoutMs, stdin: invocation.stdin });
+    return await runClaude(llm.path, args, { cwd: options.cwd ?? dir, timeoutMs: options.timeoutMs, stdin: invocation.stdin, env: invocation.env });
   } finally {
     await rm(dir, { recursive: true, force: true });
   }

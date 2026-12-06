@@ -1,8 +1,8 @@
-// Which local AI assistant CLI the web app runs (Claude Code, GitHub Copilot…). The user picks a
+// Which local AI assistant CLI the web app runs (Claude Code, GitHub Copilot, IBM Bob…). The user picks a
 // default once, saved for the whole computer (`llmProvider` in settings.json). The app never calls
 // a model itself: it runs the user's own CLI, signed in with their own account.
 
-export const LLM_PROVIDER_IDS = ['claude', 'copilot'] as const;
+export const LLM_PROVIDER_IDS = ['claude', 'copilot', 'bob'] as const;
 
 export type LlmProviderId = (typeof LLM_PROVIDER_IDS)[number];
 

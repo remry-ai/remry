@@ -15,6 +15,11 @@ writeFileSync(
 );
 chmodSync(fakeCopilot, 0o755);
 
+// A stand-in for `bob` that prints its stdin and whether BOB_SESSION reached it.
+const fakeBob = join(dir, 'bob');
+writeFileSync(fakeBob, `#!/bin/sh\necho "session=\${BOB_SESSION:-unset}"\ncat\n`);
+chmodSync(fakeBob, 0o755);
+
 describe('runLlm', () => {
   it('writes a Copilot prompt to a private file, points the arguments at it, and removes it after', async () => {
     const run = await runLlm({ provider: 'copilot', path: fakeCopilot }, { kind: 'chat', prompt: 'The whole page\nand "quotes"' }, { cwd: null, timeoutMs: 10_000 });
@@ -25,5 +30,15 @@ describe('runLlm', () => {
     expect(promptDir).toContain('remry-prompt-');
     expect(args[1]).toContain(`${promptDir}/prompt.md`);
     expect(existsSync(promptDir)).toBe(false);
+  });
+
+  it('sends a Bob prompt on stdin, without the BOB_SESSION a Bob session set for this app', async () => {
+    process.env['BOB_SESSION'] = '1';
+    try {
+      const run = await runLlm({ provider: 'bob', path: fakeBob }, { kind: 'chat', prompt: 'Hello Bob' }, { cwd: null, timeoutMs: 10_000 });
+      expect(run.stdout).toBe('session=unset\nHello Bob');
+    } finally {
+      delete process.env['BOB_SESSION'];
+    }
   });
 });

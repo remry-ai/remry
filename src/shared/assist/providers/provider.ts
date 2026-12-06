@@ -42,11 +42,13 @@ export interface LlmInvocation {
    * `PROMPT_DIR` in `args` becomes that folder's path.
    */
   readonly promptFile?: string;
+  /** Changes to the inherited environment for this run: a value sets a variable, `undefined` unsets it. */
+  readonly env?: Readonly<Record<string, string | undefined>>;
 }
 
 export interface LlmProvider {
   readonly id: LlmProviderId;
-  /** Shown in the choice popup and in messages ("Claude", "Copilot"). */
+  /** Shown in the choice popup and in messages ("Claude", "Copilot", "Bob"). */
   readonly name: string;
   /** The full product name, for the popup ("Claude Code", "GitHub Copilot CLI"). */
   readonly product: string;
