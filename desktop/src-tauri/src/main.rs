@@ -33,7 +33,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 
 use serde_json::Value;
-use tauri::menu::{CheckMenuItem, Menu, MenuItem, Submenu};
+use tauri::menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem, Submenu};
 use tauri::webview::{DownloadEvent, NewWindowResponse};
 use tauri::{AppHandle, Manager, Url, WebviewUrl, WebviewWindow, WebviewWindowBuilder, Wry};
 use tauri_plugin_deep_link::DeepLinkExt;
@@ -51,6 +51,11 @@ const CHECK_UPDATES: &str = "check-for-updates";
 const AUTO_UPDATES: &str = "check-for-updates-automatically";
 const RELOAD: &str = "reload";
 const NEW_WINDOW: &str = "new-window";
+const ZOOM_IN: &str = "zoom-in";
+const ZOOM_OUT: &str = "zoom-out";
+const ZOOM_RESET: &str = "zoom-reset";
+/// The zoom levels View → Zoom In and Zoom Out step through, as a browser's do.
+const ZOOM_LEVELS: [f64; 13] = [0.5, 0.67, 0.75, 0.8, 0.9, 1.0, 1.1, 1.25, 1.5, 1.75, 2.0, 2.5, 3.0];
 const DEEP_LINK_SCHEME: &str = "remry";
 
 fn binary_name() -> &'static str {
@@ -270,6 +275,32 @@ fn new_window(app: &AppHandle) {
     }
 }
 
+/// The zoom every window shows. One level for all of them, as a browser keeps one for a site, so
+/// a new window opens at it.
+struct Zoom(Mutex<f64>);
+
+/// The next level up (`step` 1), down (-1), or back to actual size (0), from `current`. A level
+/// between steps moves to the nearest step in that direction; the ends stay where they are.
+fn next_zoom(current: f64, step: i32) -> f64 {
+    const EPSILON: f64 = 0.001;
+    match step.signum() {
+        1 => ZOOM_LEVELS.iter().copied().find(|&z| z > current + EPSILON).unwrap_or(ZOOM_LEVELS[ZOOM_LEVELS.len() - 1]),
+        -1 => ZOOM_LEVELS.iter().rev().copied().find(|&z| z < current - EPSILON).unwrap_or(ZOOM_LEVELS[0]),
+        _ => 1.0,
+    }
+}
+
+/// View → Zoom In, Zoom Out, Actual Size (⌘= / ⌘- / ⌘0, Ctrl elsewhere): WebKit and WebView2 have
+/// no zoom keys of their own here, and the page has no IPC to ask, so the menu sets every window's.
+fn zoom(app: &AppHandle, step: i32) {
+    let state = app.state::<Zoom>();
+    let mut current = state.0.lock().unwrap();
+    *current = next_zoom(*current, step);
+    for window in app.webview_windows().values() {
+        let _ = window.set_zoom(*current);
+    }
+}
+
 /// The app's own pages: the splash page, and the server on 127.0.0.1:7369.
 fn is_app_url(url: &Url) -> bool {
     match url.scheme() {
@@ -391,7 +422,12 @@ fn open_window(app: &AppHandle, url: Url) {
     let app = app.clone();
     std::thread::spawn(move || {
         let label = format!("page-{}", NEXT_WINDOW.fetch_add(1, Ordering::Relaxed));
-        let _ = app_window(&app, &label, WebviewUrl::External(url)).build();
+        if let Ok(window) = app_window(&app, &label, WebviewUrl::External(url)).build() {
+            let level = *app.state::<Zoom>().0.lock().unwrap();
+            if level != 1.0 {
+                let _ = window.set_zoom(level);
+            }
+        }
     });
 }
 
@@ -540,6 +576,7 @@ fn main() {
         .setup(|app| {
             let handle = app.handle().clone();
             app.manage(LinkState(Mutex::new(Links::default())));
+            app.manage(Zoom(Mutex::new(1.0)));
 
             // macOS registers remry:// from the bundle's Info.plist; Windows and Linux at run time.
             #[cfg(any(windows, target_os = "linux"))]
@@ -566,10 +603,28 @@ fn main() {
                     item.as_submenu().filter(|s| s.text().is_ok_and(|t| t == name)).cloned()
                 })
             };
-            match submenu("View") {
-                Some(view) => view.insert(&reload, 0)?,
-                None => menu.append(&Submenu::with_items(&handle, "View", true, &[&reload])?)?,
+            // Nor zoom: after Reload, as in a browser's View menu.
+            let zoom_items = [
+                MenuItem::with_id(&handle, ZOOM_RESET, "Actual Size", true, Some("CmdOrCtrl+0"))?,
+                MenuItem::with_id(&handle, ZOOM_IN, "Zoom In", true, Some("CmdOrCtrl+="))?,
+                MenuItem::with_id(&handle, ZOOM_OUT, "Zoom Out", true, Some("CmdOrCtrl+-"))?,
+            ];
+            let view = match submenu("View") {
+                Some(view) => {
+                    view.insert(&reload, 0)?;
+                    view
+                }
+                None => {
+                    let view = Submenu::with_items(&handle, "View", true, &[&reload])?;
+                    menu.append(&view)?;
+                    view
+                }
+            };
+            view.insert(&PredefinedMenuItem::separator(&handle)?, 1)?;
+            for (i, item) in zoom_items.iter().enumerate() {
+                view.insert(item, 2 + i)?;
             }
+            view.insert(&PredefinedMenuItem::separator(&handle)?, 2 + zoom_items.len())?;
             // The default menu has no New Window either: at the top of File, as in a browser.
             let new_window_item = MenuItem::with_id(&handle, NEW_WINDOW, "New Window", true, Some("CmdOrCtrl+N"))?;
             match submenu("File") {
@@ -609,6 +664,9 @@ fn main() {
                 CHECK_UPDATES => check_for_updates(app.clone(), true),
                 AUTO_UPDATES => set_automatic_updates(app.clone()),
                 NEW_WINDOW => new_window(app),
+                ZOOM_IN => zoom(app, 1),
+                ZOOM_OUT => zoom(app, -1),
+                ZOOM_RESET => zoom(app, 0),
                 RELOAD => {
                     if let Some(window) = front_window(app) {
                         let _ = window.eval("location.reload()");
@@ -663,6 +721,17 @@ mod tests {
         assert!(!is_app_url(&url("http://127.0.0.1:8080/")));
         assert!(!is_app_url(&url("https://linear.app/acme/issue/ENG-1")));
         assert!(!is_app_url(&url("file:///etc/passwd")));
+    }
+
+    #[test]
+    fn zooms_in_steps_and_stops_at_the_ends() {
+        assert_eq!(next_zoom(1.0, 1), 1.1);
+        assert_eq!(next_zoom(1.0, -1), 0.9);
+        assert_eq!(next_zoom(1.6, 1), 1.75);
+        assert_eq!(next_zoom(1.6, -1), 1.5);
+        assert_eq!(next_zoom(3.0, 1), 3.0);
+        assert_eq!(next_zoom(0.5, -1), 0.5);
+        assert_eq!(next_zoom(2.5, 0), 1.0);
     }
 
     #[test]
