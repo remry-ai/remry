@@ -132,7 +132,7 @@ describe('one-each person relation kinds', () => {
 describe('groups and modules', () => {
   it('keeps a person in groups of several kinds, and one group of an exclusive kind', async () => {
     const r = reg();
-    await seedGroupKinds(r, [...PERSONAL_MODULE.groupKinds, { key: 'HOUSE', name: 'House', plural: 'Houses', exclusive: true }]);
+    await seedGroupKinds(r, [...PERSONAL_MODULE.groupKinds, { key: 'HOUSE', name: 'House', plural: 'Houses', exclusive: true, external: false }]);
     const kim = must(await createPerson(r, { name: 'Kim' }));
     const family = must(await createGroup(r, { kind: 'FAMILY', name: 'Parks' }));
     const friends = must(await createGroup(r, { kind: 'FRIENDS', name: 'Climbing crew' }));

@@ -15,6 +15,8 @@ export interface GroupKindSeed {
   readonly name: string;
   readonly plural: string;
   readonly exclusive: boolean;
+  /** Its groups are outside companies (a vendor, a client); members are contacts there. */
+  readonly external: boolean;
 }
 
 /** A person relation kind a module brings ("Lead of" / "Reports to"), added to a notebook that uses the module. */

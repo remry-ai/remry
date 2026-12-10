@@ -152,6 +152,21 @@
       </div>
     </section>
 
+    {#if person.ownedGroups.length > 0}
+      <section class="section">
+        <div class="section-header">
+          <h4>Owns <span class="count">{person.ownedGroups.length}</span></h4>
+        </div>
+        <ul class="list">
+          {#each person.ownedGroups as g (g.id)}
+            <EntityRow href={g.path} label={g.name}>
+              <span class="meta">{g.kindName}</span>
+            </EntityRow>
+          {/each}
+        </ul>
+      </section>
+    {/if}
+
     <OwnedWork goals={data.ownedGoals} projects={data.ownedProjects} />
   {/snippet}
 

@@ -1,5 +1,6 @@
 // Archived entities stay out of every read that reaches them through a relation: a lead and
-// reports, group members and a person's groups, sub-projects, sub-goals, sub-pages, a goal's
+// reports, group members and a person's groups, a group's owner and the groups a person
+// owns, sub-projects, sub-goals, sub-pages, a goal's
 // projects, the Related list, counts, the org map and the home graph. The test links one
 // archived entity of each type (and a doc on an archived project) to active ones, archives
 // them, then reads everything around the active ones and fails if an archived id shows up
@@ -56,6 +57,9 @@ describe('archived entities', () => {
     value(await api.group.addMember({ groupId: team.id, personId: ada.id }));
     value(await api.group.addMember({ groupId: team.id, personId: formerReport.id }));
     value(await api.group.addMember({ groupId: oldTeam.id, personId: ada.id }));
+    // An owner who's archived reads as none; a group that's archived isn't among what Ada owns.
+    value(await api.group.update({ id: team.id, ownerId: formerLead.id }));
+    value(await api.group.update({ id: oldTeam.id, ownerId: ada.id }));
     value(await api.goal.addProject({ goalId: goal.id, projectId: oldProject.id }));
     value(await api.goal.addProject({ goalId: oldGoal.id, projectId: project.id }));
     for (const [toType, toId] of [['PERSON', formerReport.id], ['GROUP', oldTeam.id], ['PAGE', oldPage.id], ['DOC', oldDoc.id]] as const) {
@@ -83,7 +87,7 @@ describe('archived entities', () => {
       'goal.list': () => api.goal.list({}),
       'page.get': () => api.page.get({ id: page.id }),
       'page.list': () => api.page.list({}),
-      'org map teams': () => listGroupsWithMembers(getRegistry(TEST_NOTEBOOK), { kind: 'TEAM' }),
+      'org map groups': () => listGroupsWithMembers(getRegistry(TEST_NOTEBOOK)),
       'home.graph': () => api.home.graph({ focusType: 'PERSON', focusId: ada.id }),
       ...Object.fromEntries((['PERSON', 'GROUP', 'PROJECT', 'GOAL', 'PAGE'] as const).map((entityType) => {
         const entityId = { PERSON: ada.id, GROUP: team.id, PROJECT: project.id, GOAL: goal.id, PAGE: page.id }[entityType];
@@ -102,6 +106,8 @@ describe('archived entities', () => {
     // Counts leave them out too.
     const groups = value(await api.group.list({}));
     expect(groups.find((g) => g.id === team.id)?.memberCount).toBe(1);
+    expect(groups.find((g) => g.id === team.id)?.owner).toBeNull();
+    expect(value(await api.person.get({ id: ada.id })).ownedGroups).toEqual([]);
     const projects = value(await api.project.list({}));
     expect(projects.find((p) => p.id === project.id)?.childCount).toBe(0);
   });

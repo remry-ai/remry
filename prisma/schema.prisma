@@ -61,6 +61,8 @@ model GroupKind {
   plural    String
   /** A person is in at most one group of an exclusive kind (a department). */
   exclusive Boolean  @default(false)
+  /** Members are outside contacts (a vendor's, a client's), kept off the org chart. */
+  external  Boolean  @default(false)
   sortOrder Int      @default(0) @map("sort_order")
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
@@ -75,6 +77,8 @@ model Group {
   kind        String
   name        String
   description String?
+  /** The person on our side who owns it (manages the vendor, owns the account). No FK, like project owners. */
+  ownerId     String?   @map("owner_id")
   archivedAt  DateTime? @map("archived_at")
   createdAt   DateTime  @default(now()) @map("created_at")
   updatedAt   DateTime  @updatedAt @map("updated_at")
@@ -83,6 +87,7 @@ model Group {
   members   GroupMember[]
 
   @@index([kind])
+  @@index([ownerId])
   @@index([archivedAt])
   @@map("group")
 }

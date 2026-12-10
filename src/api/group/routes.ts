@@ -18,12 +18,12 @@ const kind = z.string().max(40);
 
 export const groupRouter = router({
   list: procedure
-    .meta({ description: 'Lists groups (teams, departments, families, friends), optionally of one kind.' })
+    .meta({ description: 'Lists groups (teams, departments, vendors, clients, families, friends), optionally of one kind.' })
     .input(z.object({ kind: kind.optional(), archived: z.enum(ARCHIVE_FILTERS).default('exclude') }).default({}))
     .query(({ ctx, input }) => listGroups(ctx.reg, input)),
 
   get: procedure
-    .meta({ description: 'One group with its members.' })
+    .meta({ description: 'One group with its members and owner.' })
     .input(z.object({ id: z.string() }))
     .query(({ ctx, input }) => getGroup(ctx.reg, input.id)),
 
@@ -33,16 +33,18 @@ export const groupRouter = router({
       kind,
       name: z.string().min(1).max(200),
       description: z.string().max(2000).optional(),
+      ownerId: z.string().optional().describe('The person on our side who owns it (manages the vendor, owns the client account)'),
       allowDuplicate: z.boolean().optional().describe('Create it even though one with this name exists')
     }))
     .mutation(({ ctx, input }) => createGroup(ctx.reg, input)),
 
   update: procedure
-    .meta({ description: 'Changes a group\'s name, description or kind.' })
+    .meta({ description: 'Changes a group\'s name, description, owner or kind.' })
     .input(z.object({
       id: z.string(),
       name: z.string().min(1).max(200).optional(),
       description: z.string().max(2000).nullable().optional(),
+      ownerId: z.string().nullable().optional().describe('The person on our side who owns it; null clears it'),
       kind: kind.optional()
     }))
     .mutation(({ ctx, input: { id, ...data } }) => updateGroup(ctx.reg, id, data)),

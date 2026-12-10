@@ -1,6 +1,7 @@
 <script lang="ts">
-  // Create or edit a group kind: its key, name, plural, and whether a person can
-  // be in only one group of it (like a department).
+  // Create or edit a group kind: its key, name, plural, whether a person can be in
+  // only one group of it (like a department), and whether its groups are outside
+  // companies (vendors, clients) whose members are contacts, kept off the org chart.
   import { trpc } from '$shared/trpc/client';
   import Field from '$lib/ui/Field.svelte';
   import { submit } from '$lib/ui/submit';
@@ -22,6 +23,7 @@
   let key = $state(initial?.key ?? '');
   let autoKey = $state(!initial);
   let exclusive = $state(initial?.exclusive ?? false);
+  let external = $state(initial?.external ?? false);
   let submitting = $state(false);
   let error = $state('');
 
@@ -31,6 +33,7 @@
     key = initial?.key ?? '';
     autoKey = !initial;
     exclusive = initial?.exclusive ?? false;
+    external = initial?.external ?? false;
   });
 
   const setName = (value: string) => {
@@ -42,8 +45,8 @@
     submitting = true;
     error = '';
     const outcome = isEdit
-      ? await submit(() => trpc().groupKind.update.mutate({ key: initial!.key, name: name.trim(), plural: plural.trim() || undefined, exclusive }))
-      : await submit(() => trpc().groupKind.create.mutate({ key, name: name.trim(), plural: plural.trim() || undefined, exclusive }));
+      ? await submit(() => trpc().groupKind.update.mutate({ key: initial!.key, name: name.trim(), plural: plural.trim() || undefined, exclusive, external }))
+      : await submit(() => trpc().groupKind.create.mutate({ key, name: name.trim(), plural: plural.trim() || undefined, exclusive, external }));
     submitting = false;
     if (!outcome.ok) {
       error = outcome.error;
@@ -74,6 +77,11 @@
   <Field label="One per person" hint="Like a department: joining one leaves the other.">
     {#snippet children({ id })}
       <input {id} type="checkbox" bind:checked={exclusive} />
+    {/snippet}
+  </Field>
+  <Field label="Outside companies" hint="Like vendors or clients: members are contacts there, listed under Outside on the org map.">
+    {#snippet children({ id })}
+      <input {id} type="checkbox" bind:checked={external} />
     {/snippet}
   </Field>
 

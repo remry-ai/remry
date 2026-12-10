@@ -107,7 +107,9 @@ export const ADDITIVE_MIGRATIONS: ReadonlySet<string> = new Set([
   // A nullable column on doc and page: a sync the user asked Claude for.
   '20261122120000_sync_request',
   // A column on doc and page, defaulting to active: a paused sync. An older Remry syncs it anyway.
-  '20261126120000_sync_active'
+  '20261126120000_sync_active',
+  // An external flag on group kinds and a nullable owner on groups.
+  '20261210120000_external_groups'
 ]);
 
 /**

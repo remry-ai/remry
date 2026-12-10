@@ -3,7 +3,7 @@
 // personal: birthday and how you know them). Shared by the server and the client.
 
 import { z } from 'zod';
-import type { PersonGroup } from './groups';
+import type { OwnedGroup, PersonGroup } from './groups';
 
 export interface OrgPersonData {
   readonly title: string | null;
@@ -44,6 +44,8 @@ export interface PersonSummary {
 export interface PersonDetail extends Omit<PersonSummary, 'extensions'> {
   readonly updatedAt: Date;
   readonly groups: readonly PersonGroup[];
+  /** Groups they own: the vendors they manage, the client accounts they own. */
+  readonly ownedGroups: readonly OwnedGroup[];
   readonly extensions: { readonly org?: OrgPersonDetail; readonly personal?: PersonalPersonData };
 }
 

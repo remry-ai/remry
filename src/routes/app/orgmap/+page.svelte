@@ -13,6 +13,7 @@
   import { submitOrThrow } from '$lib/ui/submit';
   import OrgTree from '$lib/org/components/OrgTree.svelte';
   import { buildOrgTree } from '$lib/org/org-tree';
+  import { outsideContactIds } from '$lib/org/outside';
   import ParamToggle from '$lib/ui/ParamToggle.svelte';
   import WorkMap from '$lib/org/components/WorkMap.svelte';
   import { page } from '$app/state';
@@ -23,7 +24,13 @@
   const teams = $derived(data.teams);
   const persons = $derived(data.persons);
 
-  const orgRoots = $derived(buildOrgTree(persons));
+  const outside = $derived(data.outside);
+  const outsideGroups = $derived(outside.flatMap((o) => o.groups));
+
+  // Contacts at vendors and clients who have no place in the org stay off the chart.
+  const outsideIds = $derived(outsideContactIds(persons, data.memberships));
+  const insiders = $derived(persons.filter((p) => !outsideIds.has(p.id)));
+  const orgRoots = $derived(buildOrgTree(insiders));
 
   const VIEW_OPTIONS = [
     { id: 'people', name: 'Org chart' },
@@ -49,19 +56,33 @@
   let editDeptId = $state<string | null>(null);
   let editTeamId = $state<string | null>(null);
   let editPersonId = $state<string | null>(null);
+  let editOutsideId = $state<string | null>(null);
+  // The kind a new outside company gets (Vendor, Client…).
+  let addOutsideKind = $state<string | null>(null);
 
   const editDept = $derived(editDeptId ? departments.find((d) => d.id === editDeptId) ?? null : null);
   const editTeam = $derived(editTeamId ? teams.find((t) => t.id === editTeamId) ?? null : null);
   const editPerson = $derived(editPersonId ? persons.find((p) => p.id === editPersonId) ?? null : null);
+  const editOutside = $derived(editOutsideId ? outsideGroups.find((g) => g.id === editOutsideId) ?? null : null);
+  const editOutsideKindName = $derived(
+    (editOutside?.kindName ?? outside.find((o) => o.kind.key === addOutsideKind)?.kind.name ?? 'company').toLowerCase()
+  );
 
   const startEditDept = (id: string | null) => { editDeptId = id; openPopup('edit-department'); };
   const startEditTeam = (id: string | null) => { editTeamId = id; openPopup('edit-team'); };
   const startEditPerson = (id: string | null) => { editPersonId = id; openPopup('edit-person'); };
+  const startEditOutside = (id: string | null, kind: string | null = null) => {
+    editOutsideId = id;
+    addOutsideKind = kind;
+    openPopup('edit-outside');
+  };
 
   const finish = async () => {
     editDeptId = null;
     editTeamId = null;
     editPersonId = null;
+    editOutsideId = null;
+    addOutsideKind = null;
     await closePopup({ invalidate: true });
   };
   const cancel = () => { closePopup(); };
@@ -76,6 +97,12 @@
   const deleteTeam = async () => {
     if (!editTeam) return;
     const id = editTeam.id;
+    await submitOrThrow(() => trpc().group.delete.mutate({ id }));
+    await finish();
+  };
+  const deleteOutside = async () => {
+    if (!editOutside) return;
+    const id = editOutside.id;
     await submitOrThrow(() => trpc().group.delete.mutate({ id }));
     await finish();
   };
@@ -110,6 +137,9 @@
   const availablePersonsForTeam = $derived(
     editTeam ? persons.filter((p) => !editTeam.members.some((m) => m.personId === p.id)) : []
   );
+  const availablePersonsForOutside = $derived(
+    editOutside ? persons.filter((p) => !editOutside.members.some((m) => m.personId === p.id)) : []
+  );
   const availableDeptsForPerson = $derived(
     editPersonId ? departments.filter((d) => !d.members.some((m) => m.personId === editPersonId)) : []
   );
@@ -125,6 +155,21 @@
     await submitOrThrow(() => trpc().group.removeMember.mutate({ groupId, personId }));
     await invalidateAll();
   };
+  // A notebook made before vendors and clients came with the org module doesn't have their kinds.
+  let addingKinds = $state(false);
+  const addOutsideKinds = async () => {
+    addingKinds = true;
+    try {
+      for (const k of [{ key: 'VENDOR', name: 'Vendor', plural: 'Vendors' }, { key: 'CLIENT', name: 'Client', plural: 'Clients' }]) {
+        if (data.kinds.some((existing) => existing.key === k.key)) continue;
+        await submitOrThrow(() => trpc().groupKind.create.mutate({ ...k, external: true }));
+      }
+    } finally {
+      addingKinds = false;
+      await invalidateAll();
+    }
+  };
+
   const addDeptMember = addMember;
   const removeDeptMember = removeMember;
   const addTeamMember = addMember;
@@ -134,7 +179,7 @@
 <svelte:head><title>Org</title></svelte:head>
 
 <div class="page wide">
-  <PageHeader title="Org" description="Reporting lines, departments and teams, and the work each one owns.">
+  <PageHeader title="Org" description="Reporting lines, departments and teams, vendors and clients, and the work each one owns.">
     <button type="button" class="btn sm" onclick={() => startEditDept(null)}>Add department</button>
     <button type="button" class="btn sm" onclick={() => startEditTeam(null)}>Add team</button>
     <button type="button" class="btn primary sm" onclick={() => startEditPerson(null)}>Add person</button>
@@ -198,8 +243,73 @@
         </ul>
       {/if}
     </section>
+
+    <section class="section">
+      <div class="section-header"><h2>Outside <span class="count">{outsideGroups.length}</span></h2></div>
+      {#if outside.length === 0}
+        <EmptyState message="Vendors and clients are outside companies; their contacts stay off the chart.">
+          <button type="button" class="btn sm" disabled={addingKinds} aria-busy={addingKinds} onclick={addOutsideKinds}>Add vendors and clients</button>
+        </EmptyState>
+      {:else}
+        {#each outside as { kind, groups } (kind.key)}
+          <div class="outside-kind">
+            <div class="section-header">
+              <h3>{kind.plural} <span class="count">{groups.length}</span></h3>
+              <button type="button" class="btn ghost sm" onclick={() => startEditOutside(null, kind.key)}>Add {kind.name.toLowerCase()}</button>
+            </div>
+            {#if groups.length === 0}
+              <EmptyState small message="No {kind.plural.toLowerCase()} yet." />
+            {:else}
+              <ul class="group-list">
+                {#each groups as group (group.id)}
+                  <li class="card compact hover group-card">
+                    <span class="group-text">
+                      <a class="group-title truncate" href="/app/groups/{group.id}">{group.name}</a>
+                      {#if group.owner}<span class="owner muted truncate">Owner: {group.owner.name}</span>{/if}
+                    </span>
+                    <button type="button" class="btn icon sm edit" onclick={() => startEditOutside(group.id)} aria-label="Edit {group.name}" title="Edit"><PencilIcon /></button>
+                    <span class="badge muted" title="Contacts">{group.members.length}</span>
+                  </li>
+                {/each}
+              </ul>
+            {/if}
+          </div>
+        {/each}
+      {/if}
+    </section>
   {/if}
 </div>
+
+<Popup id="edit-outside" title={editOutside ? `Edit ${editOutsideKindName}` : `Add ${editOutsideKindName}`}>
+  {#key editOutsideId ?? addOutsideKind}
+    <GroupForm
+      initial={editOutside ?? { kind: addOutsideKind ?? outside[0]?.kind.key }}
+      kinds={outside.map((o) => o.kind)}
+      personOptions={insiders}
+      onSuccess={finish}
+      onCancel={cancel}
+      onDelete={editOutside ? deleteOutside : undefined}
+    />
+  {/key}
+  {#if editOutside}
+    <div class="members">
+      <div class="section-header"><h4>Contacts <span class="count">{editOutside.members.length}</span></h4></div>
+      {#if editOutside.members.length === 0}
+        <EmptyState message="No contacts yet." />
+      {:else}
+        <ul class="list">
+          {#each editOutside.members as m (m.personId)}
+            <li class="list-row">
+              <span class="grow truncate">{m.personName}</span>
+              <span class="row-actions"><ConfirmButton label="Remove contact" variant="unlink" onConfirm={() => removeMember(editOutside.id, m.personId)} /></span>
+            </li>
+          {/each}
+        </ul>
+      {/if}
+      <InlinePicker label="Add contact" options={availablePersonsForOutside} placeholder="Select a person…" onPick={(id) => addMember(editOutside.id, id)} />
+    </div>
+  {/if}
+</Popup>
 
 <Popup id="edit-department" title={editDept ? 'Edit department' : 'Add department'}>
   <GroupForm initial={editDept ?? { kind: 'DEPARTMENT' }} kinds={data.kinds} onSuccess={finish} onCancel={cancel} onDelete={editDept ? deleteDept : undefined} />
@@ -310,6 +420,14 @@
     .badge { flex-shrink: 0; }
   }
   .group-title { flex: 1; min-width: 0; font-weight: 500; color: var(--text); }
+  .group-text {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    .owner { font-size: var(--fs-sm); }
+  }
+  .outside-kind + .outside-kind { margin-top: var(--sp-4); }
   .members {
     margin-top: var(--sp-5);
     padding-top: var(--sp-4);

@@ -1,11 +1,13 @@
-// Groups: teams, departments, families, friend groups — any set of people, of a
-// kind the notebook defines. Membership is many-to-many; adding someone to a
-// group of an exclusive kind takes them out of their other group of that kind.
+// Groups: teams, departments, families, friend groups, vendors, clients — any set
+// of people, of a kind the notebook defines. Membership is many-to-many; adding
+// someone to a group of an exclusive kind takes them out of their other group of
+// that kind. A group can have an owner (`owner_id`, a person, no FK), the person on
+// our side who looks after it; an archived owner reads as none.
 
 import type { Registry } from '$shared/registry';
 import { ok, err, type Result } from '$shared/utils';
 import type { ArchiveFilter } from '$shared/types/enums';
-import type { GroupDetail, GroupMemberEntry, GroupSummary, GroupWithMembers, PersonGroup } from '$shared/types/groups';
+import type { GroupDetail, GroupMemberEntry, GroupOwner, GroupSummary, GroupWithMembers, OwnedGroup, PersonGroup } from '$shared/types/groups';
 import { entityPath } from '$shared/utils/entity';
 import { planEntityCleanup, removeFiles } from '$api/_entity-cleanup';
 import { archiveWhere, ensureAllWritable, ensureWritable, ACTIVE } from '$api/_archive';
@@ -21,23 +23,36 @@ interface GroupRow {
   readonly kind: string;
   readonly name: string;
   readonly description: string | null;
+  readonly ownerId: string | null;
   readonly archivedAt: Date | null;
   readonly createdAt: Date;
-  readonly groupKind: { readonly name: string };
+  readonly groupKind: { readonly name: string; readonly external: boolean };
   readonly _count: { readonly members: number };
 }
 
 const SUMMARY = {
-  groupKind: { select: { name: true } },
+  groupKind: { select: { name: true, external: true } },
   _count: { select: { members: { where: { person: ACTIVE } } } }
 } as const;
 
-const toSummary = (row: GroupRow): GroupSummary => ({
+type Owners = ReadonlyMap<string, GroupOwner>;
+
+/** The active owners of these groups, by id: an archived or missing person reads as no owner. */
+const loadOwners = async (reg: Reg, rows: readonly { readonly ownerId: string | null }[]): Promise<Owners> => {
+  const ids = [...new Set(rows.flatMap((r) => (r.ownerId ? [r.ownerId] : [])))];
+  if (ids.length === 0) return new Map();
+  const people = await reg.prisma.person.findMany({ where: { id: { in: ids }, ...ACTIVE }, select: { id: true, name: true } });
+  return new Map(people.map((p) => [p.id, { id: p.id, name: p.name }]));
+};
+
+const toSummary = (row: GroupRow, owners: Owners): GroupSummary => ({
   id: row.id,
   kind: row.kind,
   kindName: row.groupKind.name,
+  external: row.groupKind.external,
   name: row.name,
   description: row.description,
+  owner: (row.ownerId && owners.get(row.ownerId)) || null,
   memberCount: row._count.members,
   path: entityPath('GROUP', row.id),
   archivedAt: row.archivedAt,
@@ -67,7 +82,8 @@ export const listGroups = async (reg: Reg, filters: GroupFilters = {}): Promise<
     orderBy: ORDER,
     include: SUMMARY
   });
-  return ok(rows.map(toSummary));
+  const owners = await loadOwners(reg, rows);
+  return ok(rows.map((r) => toSummary(r, owners)));
 };
 
 /** For the org map: archived people are left out of member lists. */
@@ -77,16 +93,18 @@ export const listGroupsWithMembers = async (reg: Reg, filters: GroupFilters = {}
     orderBy: ORDER,
     include: { ...SUMMARY, members: { ...MEMBERS, where: { person: ACTIVE } } }
   });
-  return ok(rows.map((r) => ({ ...toSummary(r), members: r.members.map(toMember) })));
+  const owners = await loadOwners(reg, rows);
+  return ok(rows.map((r) => ({ ...toSummary(r, owners), members: r.members.map(toMember) })));
 };
 
 export const getGroup = async (reg: Reg, id: string): Promise<Result<GroupDetail>> => {
   const row = await reg.prisma.group.findUnique({
     where: { id },
-    include: { ...SUMMARY, groupKind: { select: { name: true, exclusive: true } }, members: { ...MEMBERS, where: { person: ACTIVE } } }
+    include: { ...SUMMARY, groupKind: { select: { name: true, exclusive: true, external: true } }, members: { ...MEMBERS, where: { person: ACTIVE } } }
   });
   if (!row) return err(notFound(id));
-  return ok({ ...toSummary(row), exclusive: row.groupKind.exclusive, updatedAt: row.updatedAt, members: row.members.map(toMember) });
+  const owners = await loadOwners(reg, [row]);
+  return ok({ ...toSummary(row, owners), exclusive: row.groupKind.exclusive, updatedAt: row.updatedAt, members: row.members.map(toMember) });
 };
 
 /** A person's groups, by kind order then name. */
@@ -101,12 +119,39 @@ export const listPersonGroups = async (reg: Reg, personId: string): Promise<read
     .map((g) => ({ id: g.id, name: g.name, kind: g.kind, kindName: g.groupKind.name, path: entityPath('GROUP', g.id) }));
 };
 
+/** The active groups a person owns, by kind order then name. */
+export const listOwnedGroups = async (reg: Reg, personId: string): Promise<readonly OwnedGroup[]> => {
+  const rows = await reg.prisma.group.findMany({
+    where: { ownerId: personId, ...ACTIVE },
+    orderBy: ORDER,
+    select: { id: true, name: true, kind: true, groupKind: { select: { name: true, external: true } } }
+  });
+  return rows.map((g) => ({
+    id: g.id,
+    name: g.name,
+    kind: g.kind,
+    kindName: g.groupKind.name,
+    external: g.groupKind.external,
+    path: entityPath('GROUP', g.id)
+  }));
+};
+
 // ----- Mutations -----
+
+/** An owner must be a person who exists and isn't archived. */
+const checkOwner = async (reg: Reg, ownerId: string): Promise<Result<void>> => {
+  const person = await reg.prisma.person.findUnique({ where: { id: ownerId }, select: { name: true, archivedAt: true } });
+  if (!person) return err(new Error(`Person ${ownerId} not found, so they can't own the group. Find ids with person.list.`));
+  if (person.archivedAt) return err(new Error(`${person.name} is archived, so they can't own a group. Unarchive them or pick someone else.`));
+  return ok(undefined);
+};
 
 export interface CreateGroupInput {
   readonly kind: string;
   readonly name: string;
   readonly description?: string;
+  /** The person on our side who owns it. */
+  readonly ownerId?: string;
   /** Create it even though one with this name exists (a namesake). */
   readonly allowDuplicate?: boolean;
 }
@@ -118,13 +163,21 @@ export const createGroup = async (reg: Reg, input: CreateGroupInput): Promise<Re
     const existing = await findGroupNamed(reg, kind.value.key, input.name);
     if (existing) return err(duplicateNameError(kind.value.name, 'group.update', existing));
   }
-  const row = await reg.prisma.group.create({ data: { kind: kind.value.key, name: input.name, description: input.description } });
+  if (input.ownerId !== undefined) {
+    const owner = await checkOwner(reg, input.ownerId);
+    if (!owner.ok) return err(owner.error);
+  }
+  const row = await reg.prisma.group.create({
+    data: { kind: kind.value.key, name: input.name, description: input.description, ownerId: input.ownerId }
+  });
   return ok({ id: row.id, path: entityPath('GROUP', row.id) });
 };
 
 export interface UpdateGroupInput {
   readonly name?: string;
   readonly description?: string | null;
+  /** The person on our side who owns it; null clears it. */
+  readonly ownerId?: string | null;
   /** Moving to an exclusive kind is refused while a member is already in another group of it. */
   readonly kind?: string;
 }
@@ -149,10 +202,16 @@ export const updateGroup = async (reg: Reg, id: string, input: UpdateGroupInput)
     }
   }
 
+  if (input.ownerId) {
+    const owner = await checkOwner(reg, input.ownerId);
+    if (!owner.ok) return err(owner.error);
+  }
+
   await reg.prisma.group.update({
     where: { id },
     data: {
       ...(input.name !== undefined && { name: input.name }),
+      ...(input.ownerId !== undefined && { ownerId: input.ownerId }),
       ...(input.description !== undefined && { description: input.description }),
       ...(input.kind !== undefined && { kind: input.kind })
     }

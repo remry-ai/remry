@@ -43,6 +43,7 @@ export const cleanupPrisma = (rows: Partial<Record<Model, readonly AttachedRow[]
   relation: model([]),
   goal: model([]),
   project: model([]),
+  group: model([]),
   $transaction: vi.fn(async (ops: readonly Promise<unknown>[]) => Promise.all(ops)),
   ...extra
 });

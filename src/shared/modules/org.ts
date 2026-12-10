@@ -1,12 +1,15 @@
 import type { ModuleDefinition } from './types';
 
-/** The org chart: titles, who reports to whom, teams and departments, the org map. */
+/** The org chart: titles, who reports to whom, teams and departments, vendors and clients, the org map. */
 export const ORG_MODULE: ModuleDefinition = {
   id: 'org',
   name: 'Org chart',
   groupKinds: [
-    { key: 'TEAM', name: 'Team', plural: 'Teams', exclusive: false },
-    { key: 'DEPARTMENT', name: 'Department', plural: 'Departments', exclusive: true }
+    { key: 'TEAM', name: 'Team', plural: 'Teams', exclusive: false, external: false },
+    { key: 'DEPARTMENT', name: 'Department', plural: 'Departments', exclusive: true, external: false },
+    // Outside companies: members are contacts there, listed under Outside on the org map.
+    { key: 'VENDOR', name: 'Vendor', plural: 'Vendors', exclusive: false, external: true },
+    { key: 'CLIENT', name: 'Client', plural: 'Clients', exclusive: false, external: true }
   ],
   personFields: [
     { module: 'org', key: 'title', label: 'Title', input: 'text', placeholder: 'e.g. Senior Engineer' },

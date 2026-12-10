@@ -8,7 +8,9 @@ describe('notebookModel', () => {
     expect(work.nav.map((n) => n.label)).toEqual(['Home', 'Org', 'Projects', 'Goals', 'Wiki', 'Todos']);
     expect(work.shows('GOAL')).toBe(true);
     expect(work.personFields.map((f) => f.key)).toEqual(['title', 'leadId']);
-    expect(work.groupKinds.map((k) => [k.key, k.exclusive])).toEqual([['TEAM', false], ['DEPARTMENT', true]]);
+    expect(work.groupKinds.map((k) => [k.key, k.exclusive, k.external])).toEqual([
+      ['TEAM', false, false], ['DEPARTMENT', true, false], ['VENDOR', false, true], ['CLIENT', false, true]
+    ]);
     expect(work.personRelationKinds.map((k) => k.key)).toEqual(['LEAD_OF']);
     expect(work.personRelationKinds[0]?.exclusive).toBe(true);
     expect(work.routeOwner('/app/goals/g1')).toBeNull();

@@ -13,23 +13,26 @@ export const groupKindRouter = router({
     .query(({ ctx, input }) => getGroupKind(ctx.reg, input.key)),
 
   create: procedure
-    .meta({ description: 'Defines a kind of group. exclusive: a person can be in only one group of it.' })
+    .meta({ description: 'Defines a kind of group. exclusive: a person can be in only one group of it. external: its groups are outside companies (vendors, clients) and their members contacts there, kept off the org chart.' })
     .input(z.object({
       key: z.string().max(40),
       name: z.string().trim().min(1).max(60),
       plural: z.string().trim().min(1).max(60).optional(),
       // A person is in at most one group of an exclusive kind (like a department).
-      exclusive: z.boolean().optional()
+      exclusive: z.boolean().optional(),
+      // Groups of it are outside companies; members are contacts there, not part of the org.
+      external: z.boolean().optional()
     }))
     .mutation(({ ctx, input }) => createGroupKind(ctx.reg, input)),
 
   update: procedure
-    .meta({ description: 'Changes a group kind\'s names, exclusivity or order.' })
+    .meta({ description: 'Changes a group kind\'s names, exclusivity, whether it is external, or order.' })
     .input(z.object({
       key: z.string(),
       name: z.string().trim().min(1).max(60).optional(),
       plural: z.string().trim().min(1).max(60).optional(),
       exclusive: z.boolean().optional(),
+      external: z.boolean().optional(),
       sortOrder: z.number().int().optional()
     }))
     .mutation(({ ctx, input: { key, ...data } }) => updateGroupKind(ctx.reg, key, data)),

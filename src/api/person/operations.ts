@@ -10,7 +10,7 @@ import { entityPath } from '$shared/utils/entity';
 import { planEntityCleanup, removeFiles } from '$api/_entity-cleanup';
 import { archiveWhere, ensureWritable } from '$api/_archive';
 import { duplicateNameError, findPersonNamed } from '$api/_duplicates';
-import { listPersonGroups } from '$api/group/operations';
+import { listOwnedGroups, listPersonGroups } from '$api/group/operations';
 import { ORG_PERSON, PERSONAL_PERSON } from '$api/modules/person-extensions';
 import { relationsToPerson } from '$api/person-relation/operations';
 
@@ -57,8 +57,9 @@ export const getPerson = async (reg: Reg, id: string): Promise<Result<PersonDeta
   const row = await reg.prisma.person.findUnique({ where: { id } });
   if (!row) return err(notFound(id));
   const me = await reg.prisma.person.findFirst({ where: { isMe: true }, select: { id: true } });
-  const [groups, org, personal, toMe] = await Promise.all([
+  const [groups, ownedGroups, org, personal, toMe] = await Promise.all([
     listPersonGroups(reg, id),
+    listOwnedGroups(reg, id),
     ORG_PERSON.detail(reg, id),
     PERSONAL_PERSON.detail(reg, id),
     relationsToPerson(reg, me && me.id !== id ? me.id : null)
@@ -74,6 +75,7 @@ export const getPerson = async (reg: Reg, id: string): Promise<Result<PersonDeta
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
     groups,
+    ownedGroups,
     extensions: { ...(org && { org }), ...(personal && { personal }) }
   });
 };

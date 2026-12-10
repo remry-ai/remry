@@ -26,6 +26,8 @@ describe('planEntityCleanup', () => {
     expect(prisma.comment.deleteMany).toHaveBeenCalledWith({ where: { id: { in: ['c1'] } } });
     expect(prisma.todo.deleteMany).toHaveBeenCalledWith({ where: { id: { in: ['t1'] } } });
     expect(prisma.doc.deleteMany).toHaveBeenCalledWith({ where: { id: { in: ['d1'] } } });
+    // A person who owned a group (a vendor they managed) leaves it without an owner.
+    expect(prisma.group.updateMany).toHaveBeenCalledWith({ where: { ownerId: 'p1' }, data: { ownerId: null } });
 
     // Tags, emoji and relations go for the entity and for everything attached to it.
     // One statement per type, each with a batch of its ids.

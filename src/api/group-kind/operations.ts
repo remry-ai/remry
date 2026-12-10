@@ -20,6 +20,7 @@ const toDefinition = (row: GroupKindDefinition): GroupKindDefinition => ({
   name: row.name,
   plural: row.plural,
   exclusive: row.exclusive,
+  external: row.external,
   sortOrder: row.sortOrder
 });
 
@@ -48,6 +49,7 @@ export interface CreateGroupKindInput {
   readonly name: string;
   readonly plural?: string;
   readonly exclusive?: boolean;
+  readonly external?: boolean;
 }
 
 const checkName = async (reg: Reg, name: string, exceptKey?: string): Promise<Result<void>> => {
@@ -70,6 +72,7 @@ export const createGroupKind = async (reg: Reg, input: CreateGroupKindInput): Pr
       name: input.name.trim(),
       plural: input.plural?.trim() || `${input.name.trim()}s`,
       exclusive: input.exclusive ?? false,
+      external: input.external ?? false,
       sortOrder: (last._max.sortOrder ?? -1) + 1
     }
   });
@@ -80,6 +83,7 @@ export interface UpdateGroupKindInput {
   readonly name?: string;
   readonly plural?: string;
   readonly exclusive?: boolean;
+  readonly external?: boolean;
   readonly sortOrder?: number;
 }
 
@@ -109,6 +113,7 @@ export const updateGroupKind = async (reg: Reg, key: string, input: UpdateGroupK
       ...(input.name !== undefined && { name: input.name.trim() }),
       ...(input.plural !== undefined && { plural: input.plural.trim() }),
       ...(input.exclusive !== undefined && { exclusive: input.exclusive }),
+      ...(input.external !== undefined && { external: input.external }),
       ...(input.sortOrder !== undefined && { sortOrder: input.sortOrder })
     }
   });
@@ -145,7 +150,7 @@ export const seedGroupKinds = async (reg: Reg, seeds: readonly GroupKindSeed[]):
   const missing = seeds.filter((s) => !existing.has(s.key));
   for (const [i, seed] of missing.entries()) {
     await reg.prisma.groupKind.create({
-      data: { key: seed.key, name: seed.name, plural: seed.plural, exclusive: seed.exclusive, sortOrder: existing.size + i }
+      data: { key: seed.key, name: seed.name, plural: seed.plural, exclusive: seed.exclusive, external: seed.external, sortOrder: existing.size + i }
     });
   }
   return missing.map((s) => s.key);

@@ -39,6 +39,7 @@
           <tr>
             <th>Kind</th>
             <th>One per person</th>
+            <th>Outside</th>
             <th class="num">Groups</th>
             <th></th>
           </tr>
@@ -51,6 +52,7 @@
                 <span class="muted text-xs">{kind.key}</span>
               </td>
               <td class="text-2">{kind.exclusive ? 'Yes' : 'No'}</td>
+              <td class="text-2">{kind.external ? 'Yes' : 'No'}</td>
               <td class="num text-2">{kind.groupCount}</td>
               <td class="num">
                 <button type="button" class="btn icon sm" aria-label="Edit {kind.name}" title="Edit" onclick={() => openPopup('edit-group-kind', { kind: kind.key })}><PencilIcon /></button>

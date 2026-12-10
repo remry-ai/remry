@@ -138,7 +138,9 @@ export const planEntityCleanup = async (
       ...attached.flatMap((args) => [p.tagAttachment.deleteMany(args), p.emoji.deleteMany(args), p.pageChat.deleteMany(args)]),
       ...relationEnds,
       p.goal.updateMany(owned),
-      p.project.updateMany(owned)
+      p.project.updateMany(owned),
+      // A group's owner is a person (no FK, like the owners above).
+      ...(entityType === 'PERSON' ? [p.group.updateMany({ where: { ownerId: entityId }, data: { ownerId: null } })] : [])
     ],
     folders: [...folderOf(entityType, entityId), ...ids.DOC.flatMap((id) => folderOf('DOC', id))]
   };

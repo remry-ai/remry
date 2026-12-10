@@ -5,8 +5,8 @@ export const PERSONAL_MODULE: ModuleDefinition = {
   id: 'personal',
   name: 'Personal',
   groupKinds: [
-    { key: 'FAMILY', name: 'Family', plural: 'Families', exclusive: false },
-    { key: 'FRIENDS', name: 'Friends', plural: 'Friend groups', exclusive: false }
+    { key: 'FAMILY', name: 'Family', plural: 'Families', exclusive: false, external: false },
+    { key: 'FRIENDS', name: 'Friends', plural: 'Friend groups', exclusive: false, external: false }
   ],
   personFields: [
     { module: 'personal', key: 'knownAs', label: 'How we know them', input: 'text', placeholder: 'e.g. College friend' },
