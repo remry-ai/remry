@@ -81,7 +81,7 @@
               <button type="button" class="btn icon sm" onclick={onAddNote} title="New note" aria-label="New note">+</button>
             {/if}
           </div>
-          <NotesList notes={glance.notes} maxHeight={96} onEdit={(n) => onEditNote(n.id)} />
+          <NotesList notes={glance.notes} maxHeight={96} plain onEdit={(n) => onEditNote(n.id)} />
           {#if glance.noteCount > glance.notes.length}
             <button type="button" class="btn link sm" onclick={onShowNotes}>All notes ({glance.noteCount}) →</button>
           {/if}

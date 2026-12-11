@@ -15,9 +15,11 @@
     readonly maxHeight?: number;
     readonly onEdit?: (note: Note) => void;
     readonly onRemove?: (id: string) => void;
+    /** No rule between notes: a short list inside a card (a person's At a glance). */
+    readonly plain?: boolean;
   }
 
-  const { notes, maxHeight = 250, onEdit, onRemove }: Props = $props();
+  const { notes, maxHeight = 250, onEdit, onRemove, plain = false }: Props = $props();
 
   const sortedNotes = $derived([...notes].sort((a, b) => {
     const da = typeof a.createdAt === 'string' ? new Date(a.createdAt) : a.createdAt;
@@ -61,7 +63,7 @@
 </script>
 
 {#if notes.length > 0}
-  <div class="notes-list" bind:this={listEl}>
+  <div class="notes-list" class:plain bind:this={listEl}>
     {#each sortedNotes as note (note.id)}
       <article class="note">
         <header class="note-header">
@@ -113,6 +115,7 @@
     &:last-child { border-bottom: 0; }
     &:hover .note-actions { opacity: 1; }
   }
+  .plain .note { border-bottom: 0; }
   .note-header {
     display: flex;
     justify-content: space-between;
