@@ -113,7 +113,11 @@
 <style lang="scss">
   .last { margin-left: auto; }
   // Todos on top, notes under them, in one card.
-  .divided { margin-top: var(--sp-4); }
+  .divided {
+    border-top: 1px solid var(--border);
+    margin-top: var(--sp-3);
+    padding-top: var(--sp-3);
+  }
   .add { margin-top: var(--sp-2); }
   .brief {
     margin-top: var(--sp-3);
