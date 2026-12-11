@@ -57,31 +57,47 @@
     {#if glance.lastNoteAt}<span class="last muted text-sm">Last note {timeAgo(glance.lastNoteAt)}</span>{/if}
   </div>
 
-  {#if glance.empty}
+  {#if glance.openTodos.length === 0 && glance.notes.length === 0}
     <EmptyState message="No open todos or notes yet.">
       {#if canAdd}
         <button type="button" class="btn link sm" onclick={onAddNote}>+ Add note</button>
         <button type="button" class="btn link sm" onclick={onAddTodo}>+ Add todo</button>
       {/if}
     </EmptyState>
-  {:else}
-    <div class="panes">
-      <div class="card compact pane">
+  {/if}
+  {#if !glance.empty}
+    {@const hasTodos = glance.openTodos.length > 0}
+    {@const hasNotes = glance.notes.length > 0}
+    {#if hasTodos || hasNotes}
+    <div class="card compact">
+      {#if hasTodos}
         <TodoWidget todos={glance.openTodos} onCreate={canAdd ? onAddTodo : undefined} onEditTodo={onEditTodo} />
-      </div>
-      <div class="card compact pane">
-        <div class="section-header">
-          <h4>Latest notes <span class="count">{glance.noteCount}</span></h4>
-          {#if canAdd}
-            <button type="button" class="btn icon sm" onclick={onAddNote} title="New note" aria-label="New note">+</button>
+      {/if}
+      {#if hasNotes}
+        <div class="notes" class:divided={hasTodos}>
+          <div class="section-header">
+            <h4>Latest notes <span class="count">{glance.noteCount}</span></h4>
+            {#if canAdd}
+              <button type="button" class="btn icon sm" onclick={onAddNote} title="New note" aria-label="New note">+</button>
+            {/if}
+          </div>
+          <NotesList notes={glance.notes} maxHeight={96} onEdit={(n) => onEditNote(n.id)} />
+          {#if glance.noteCount > glance.notes.length}
+            <button type="button" class="btn link sm" onclick={onShowNotes}>All notes ({glance.noteCount}) →</button>
           {/if}
         </div>
-        <NotesList notes={glance.notes} maxHeight={96} onEdit={(n) => onEditNote(n.id)} />
-        {#if glance.noteCount > glance.notes.length}
-          <button type="button" class="btn link sm" onclick={onShowNotes}>All notes ({glance.noteCount}) →</button>
-        {/if}
-      </div>
+      {/if}
+      {#if canAdd && !(hasTodos && hasNotes)}
+        <div class="add">
+          {#if hasTodos}
+            <button type="button" class="btn link sm" onclick={onAddNote}>+ Add note</button>
+          {:else}
+            <button type="button" class="btn link sm" onclick={onAddTodo}>+ Add todo</button>
+          {/if}
+        </div>
+      {/if}
     </div>
+    {/if}
 
     {#if glance.brief}
       {@const brief = glance.brief}
@@ -96,14 +112,13 @@
 
 <style lang="scss">
   .last { margin-left: auto; }
-  .panes {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: var(--sp-3);
-    align-items: start;
-    @include below-md { grid-template-columns: 1fr; }
+  // Todos on top, notes under them, in one card.
+  .divided {
+    border-top: 1px solid var(--border);
+    margin-top: var(--sp-3);
+    padding-top: var(--sp-3);
   }
-  .pane { min-width: 0; }
+  .add { margin-top: var(--sp-2); }
   .brief {
     margin-top: var(--sp-3);
     display: flex;
