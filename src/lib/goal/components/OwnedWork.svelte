@@ -19,9 +19,11 @@
   interface Props {
     readonly goals: readonly GoalSummary[];
     readonly projects: readonly OwnedProject[];
+    /** Leave out a section with nothing in it at all (the page says so in one line instead). */
+    readonly hideEmpty?: boolean;
   }
 
-  const { goals, projects }: Props = $props();
+  const { goals, projects, hideEmpty = false }: Props = $props();
 
   // Closed work (done, abandoned, dropped) stays out of the counts and lists, under a folded line.
   const isProjectClosed = (p: OwnedProject): boolean => (CLOSED_PROJECT_STATUSES as readonly (string | null)[]).includes(p.status);
@@ -42,7 +44,7 @@
 {/snippet}
 
 <!-- A home notebook has no goals. -->
-{#if $model.has('goals')}
+{#if $model.has('goals') && !(hideEmpty && goals.length === 0)}
 <section class="section">
   <div class="section-header">
     <h4>Goals <span class="count">{activeGoals.length}</span></h4>
@@ -61,6 +63,7 @@
 </section>
 {/if}
 
+{#if !(hideEmpty && projects.length === 0)}
 <section class="section">
   <div class="section-header">
     <h4>Projects owned <span class="count">{activeProjects.length}</span></h4>
@@ -77,6 +80,7 @@
     </details>
   {/if}
 </section>
+{/if}
 
 <style lang="scss">
   .done { margin-top: var(--sp-2); }

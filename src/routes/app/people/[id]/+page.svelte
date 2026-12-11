@@ -7,9 +7,9 @@
   import PersonForm from '$lib/person/components/PersonForm.svelte';
   import InlinePicker from '$lib/ui/InlinePicker.svelte';
   import ConfirmButton from '$lib/ui/ConfirmButton.svelte';
-  import EmptyState from '$lib/ui/EmptyState.svelte';
   import { submit, submitOrThrow } from '$lib/ui/submit';
   import OwnedWork from '$lib/goal/components/OwnedWork.svelte';
+  import AtAGlance from '$lib/person/components/AtAGlance.svelte';
   import { model } from '$lib/stores/notebook-model';
   import { fieldPatch, fieldText } from '$lib/person/fields';
   import type { PersonDetail } from '$shared/types/person';
@@ -31,6 +31,16 @@
       .map((g) => ({ id: g.id, name: g.name, group: g.kindName }))
   );
   const directReports = $derived(person.extensions.org?.reports ?? []);
+
+  // Empty sections fold into one muted line under At a glance, rather than a heading each.
+  const emptyParts = $derived(
+    [
+      $model.has('org') && directReports.length === 0 && 'No direct reports',
+      person.groups.length === 0 && 'Not in any group',
+      $model.has('goals') && data.ownedGoals.length === 0 && 'No goals',
+      data.ownedProjects.length === 0 && 'No projects owned'
+    ].filter((part): part is string => Boolean(part))
+  );
 
   const setField = async (field: PersonFieldDescriptor, value: string | null) => {
     await submitOrThrow(() => trpc().person.update.mutate({ id: person.id, extensions: fieldPatch(field, value) }));
@@ -71,7 +81,7 @@
   {relations}
   links={data.links}
 >
-  {#snippet renderMeta()}
+  {#snippet renderMeta(ctx)}
     <dl class="meta-list">
       <div>
         <dt>Email</dt>
@@ -109,33 +119,41 @@
         </div>
       {/each}
     </dl>
+    <AtAGlance
+      {notes}
+      {todos}
+      {docs}
+      canAdd={!person.archivedAt}
+      onAddNote={ctx.openNewNote}
+      onEditNote={ctx.openNote}
+      onAddTodo={ctx.openNewTodo}
+      onEditTodo={ctx.openEditTodo}
+      onOpenDoc={ctx.openDoc}
+      onShowNotes={ctx.showNotes}
+    />
   {/snippet}
 
   {#snippet renderOverview()}
-    {#if $model.has('org')}
+    {#if directReports.length > 0}
       <section class="section">
         <div class="section-header">
           <h4>Direct reports <span class="count">{directReports.length}</span></h4>
         </div>
-        {#if directReports.length > 0}
-          <ul class="list">
-            {#each directReports as r (r.id)}
-              <EntityRow href="/app/people/{r.id}" label={r.name}>
-                {#if r.title}<span class="meta">{r.title}</span>{/if}
-              </EntityRow>
-            {/each}
-          </ul>
-        {:else}
-          <EmptyState message="No direct reports." />
-        {/if}
+        <ul class="list">
+          {#each directReports as r (r.id)}
+            <EntityRow href="/app/people/{r.id}" label={r.name}>
+              {#if r.title}<span class="meta">{r.title}</span>{/if}
+            </EntityRow>
+          {/each}
+        </ul>
       </section>
     {/if}
 
-    <section class="section">
-      <div class="section-header">
-        <h4>Groups <span class="count">{person.groups.length}</span></h4>
-      </div>
-      {#if person.groups.length > 0}
+    {#if person.groups.length > 0}
+      <section class="section">
+        <div class="section-header">
+          <h4>Groups <span class="count">{person.groups.length}</span></h4>
+        </div>
         <ul class="list">
           {#each person.groups as g (g.id)}
             <EntityRow href={g.path} label={g.name}>
@@ -144,13 +162,11 @@
             </EntityRow>
           {/each}
         </ul>
-      {:else}
-        <EmptyState message="Not in any group." />
-      {/if}
-      <div class="section-footer">
-        <InlinePicker label="Add to group" options={groupOptions} placeholder="Select a group…" onPick={handleJoin} />
-      </div>
-    </section>
+        <div class="section-footer">
+          <InlinePicker label="Add to group" options={groupOptions} placeholder="Select a group…" onPick={handleJoin} />
+        </div>
+      </section>
+    {/if}
 
     {#if person.ownedGroups.length > 0}
       <section class="section">
@@ -167,7 +183,16 @@
       </section>
     {/if}
 
-    <OwnedWork goals={data.ownedGoals} projects={data.ownedProjects} />
+    <OwnedWork goals={data.ownedGoals} projects={data.ownedProjects} hideEmpty />
+
+    {#if emptyParts.length > 0}
+      <div class="folded muted text-sm">
+        <span>{emptyParts.join(' · ')}</span>
+        {#if person.groups.length === 0}
+          <InlinePicker label="Add to group" options={groupOptions} placeholder="Select a group…" onPick={handleJoin} />
+        {/if}
+      </div>
+    {/if}
   {/snippet}
 
   {#snippet renderAssetHeader()}
@@ -182,4 +207,11 @@
 
 <style lang="scss">
   .section-footer { margin-top: var(--sp-2); }
+  .folded {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--sp-2) var(--sp-3);
+    margin-top: var(--sp-4);
+  }
 </style>

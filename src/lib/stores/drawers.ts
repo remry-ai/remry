@@ -101,6 +101,12 @@ export const showPeekTab = (): void => {
   openDrawer('right', get(rightFloating));
 };
 
+/** Show the right panel on its Notes tab (an overview's "All notes"). */
+export const showNotesTab = (): void => {
+  rightPanelTab.set('notes');
+  openDrawer('right', get(rightFloating));
+};
+
 /** Close a floating drawer; a docked one stays as the user left it. */
 export const closeFloating = (side: DrawerSide): void => {
   if (get(activeDrawer) === side) activeDrawer.set(null);

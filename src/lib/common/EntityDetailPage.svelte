@@ -34,7 +34,7 @@
   import { createDocHandlers } from '$lib/common/use-doc-handlers';
   import { createNoteHandlers } from '$lib/common/use-note-handlers';
   import { rightPanelNotes, rightPanelPage, rightPanelTodos } from '$lib/stores/right-panel';
-  import { activeDrawer } from '$lib/stores/drawers';
+  import { activeDrawer, showNotesTab } from '$lib/stores/drawers';
   import EditBoxIcon from '$lib/ui/EditBoxIcon.svelte';
   import DocForm from '$lib/doc/DocForm.svelte';
   import { openPopup, closePopup } from '$lib/ui/popup-url';
@@ -95,8 +95,16 @@
     readonly onCancel: () => void;
   }
 
+  /** What `renderMeta` and `renderOverview` can do on the page: the same popups and drawer the panels use. */
   interface OverviewCtx {
     readonly openEdit: () => void;
+    readonly openNewNote: () => void;
+    readonly openNote: (id: string) => void;
+    readonly openNewTodo: () => void;
+    readonly openEditTodo: (id: string) => void;
+    readonly openDoc: (id: string) => void;
+    /** The right panel's Notes tab, opening the drawer. */
+    readonly showNotes: () => void;
   }
 
   interface BreadcrumbLink {
@@ -479,6 +487,15 @@
 
   // ----- Edit popup -----
   const openEdit = () => { openPopup(editPopupId); };
+  const overviewCtx: OverviewCtx = {
+    openEdit,
+    openNewNote: () => openNewNote(),
+    openNote: (id) => openNote(id),
+    openNewTodo: () => openNewTodo(),
+    openEditTodo: (id) => openEditTodo(id),
+    openDoc: (id) => openDoc(id),
+    showNotes: showNotesTab
+  };
   const handleEditSuccess = () => closePopup({ invalidate: true });
   const handleEditCancel = () => { closePopup(); };
 
@@ -568,7 +585,7 @@
     </div>
 
     {#if renderMeta && !docOpen}
-      <div class="meta-panel">{@render renderMeta({ openEdit })}</div>
+      <div class="meta-panel">{@render renderMeta(overviewCtx)}</div>
     {/if}
 
     {#if description?.trim() && !docOpen}
@@ -644,7 +661,7 @@
       {/key}
     {:else}
       <div class="overview">
-        {@render renderOverview({ openEdit })}
+        {@render renderOverview(overviewCtx)}
       </div>
     {/if}
   </div>
