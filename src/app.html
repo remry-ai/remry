@@ -28,6 +28,12 @@
     <script nonce="%sveltekit.nonce%">
       try {
         var root = document.documentElement, store = localStorage;
+        // Remry opens with the right panel closed: a new window or tab starts a session
+        // (sessionStorage), which closes it once; within the session it's remembered as usual.
+        if (!sessionStorage.getItem('remry:session')) {
+          sessionStorage.setItem('remry:session', '1');
+          store.setItem('remry:right-open', 'false');
+        }
         if (store.getItem('remry:left-open') === 'false') root.setAttribute('data-left-closed', '');
         if (store.getItem('remry:right-open') === 'false') root.setAttribute('data-right-closed', '');
         var w = Number(store.getItem('remry:sidebar-width'));
