@@ -60,6 +60,15 @@
     const date = typeof d === 'string' ? new Date(d) : d;
     return date.toLocaleDateString('en-CA');
   };
+
+  // A click on a note's text opens it for editing, as its pencil does; a link, an image or a
+  // button keeps its own click, and so does selecting text to copy.
+  const editFromText = (e: MouseEvent, note: Note): void => {
+    if (!onEdit || !(e.target instanceof Element)) return;
+    if (e.target.closest('a[href], img, button')) return;
+    if (window.getSelection()?.toString()) return;
+    onEdit(note);
+  };
 </script>
 
 {#if notes.length > 0}
@@ -83,9 +92,13 @@
             </span>
           {/if}
         </header>
+        <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions (the pencil is the keyboard's way in) -->
         <div
           class="note-body md-rendered"
+          class:editable={!!onEdit}
           class:clamped={!expandedNotes.has(note.id)}
+          title={onEdit ? 'Click to edit' : undefined}
+          onclick={(e) => editFromText(e, note)}
           data-note-body={note.id}
           style="--max-height: {maxHeight}px"
         >
@@ -133,6 +146,10 @@
     @media (hover: none) { opacity: 1; }
   }
   .note-body {
+    &.editable {
+      cursor: text;
+      :global(a) { cursor: pointer; }
+    }
     // Font, size and headings are written content's (.md-rendered, styles/_base.scss); only its spacing is compact.
     :global(p) { margin: 0 0 var(--sp-2); }
     :global(p:last-child) { margin-bottom: 0; }
