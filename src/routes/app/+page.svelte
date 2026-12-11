@@ -13,7 +13,7 @@
 <div class="page">
   <div class="home-grid">
     <HomeTodos todos={data.todos.items} total={data.todos.total} page={data.todoPage} pageSize={data.todoPageSize} sort={data.todoSort} />
-    <RecentUpdates updates={data.updates} />
+    <div class="side"><RecentUpdates updates={data.updates} /></div>
     {#if data.birthdays}<UpcomingBirthdays birthdays={data.birthdays} />{/if}
   </div>
   {#if data.graph.focus}
@@ -26,8 +26,20 @@
     display: grid;
     // minmax(0, …): a long title truncates inside its panel instead of widening the column past the screen.
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    // Recent updates spans the right column, so Birthdays sits right under Todos rather than
+    // below the taller of the two; row 2 takes whatever height is left (none without Birthdays).
+    grid-template-rows: auto 1fr;
     gap: var(--sp-6);
     align-items: start;
-    @include below-md { grid-template-columns: minmax(0, 1fr); }
+    @include below-md {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: none;
+    }
+  }
+  .side {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    min-width: 0;
+    @include below-md { grid-column: auto; grid-row: auto; }
   }
 </style>
