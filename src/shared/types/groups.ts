@@ -1,5 +1,5 @@
 // Groups: any set of people, of a kind each notebook defines (Team, Department,
-// Family, Friends, Vendor). A kind can be exclusive: a person is in at most one group
+// Family, Friends, Vendor, Service). A kind can be exclusive: a person is in at most one group
 // of that kind (a department). A kind can be external: its groups are outside
 // companies (vendors, clients) and their members contacts there, kept off the org
 // chart. A group can have an owner, the person on our side who looks after it.

@@ -8,7 +8,7 @@ Everything belongs to one user; there are no accounts, orgs or permissions. Ids 
 |---|---|---|
 | **Person** | `name`, `email?`, and each module's fields under `extensions` | Groups through membership (any number, of any kind) |
 | **Group** | `kind` (a group kind key), `name`, `description?`, `ownerId?` (the person on our side who looks after it: who manages a vendor, owns a client account; `group.get` returns `owner`, null once they're archived) | Members are People: `group.addMember` / `group.removeMember` / `group.listMembers` |
-| **Group kind** | `key` (`TEAM`, `FAMILY`), `name`, `plural`, `exclusive`, `external` | `groupKind.list/get/create/update/delete`. In an **exclusive** kind (DEPARTMENT) a person is in one group at most: `group.addMember` moves them, and `replaced` in the result names the group they left. An **external** kind (VENDOR, CLIENT) is for outside companies: its members are contacts there, kept off the org chart and listed under Outside on the org map |
+| **Group kind** | `key` (`TEAM`, `FAMILY`), `name`, `plural`, `exclusive`, `external` | `groupKind.list/get/create/update/delete`. In an **exclusive** kind (DEPARTMENT) a person is in one group at most: `group.addMember` moves them, and `replaced` in the result names the group they left. An **external** kind (VENDOR, CLIENT; SERVICE in a home notebook) is for outside companies: its members are contacts there, kept off the org chart and listed under Outside on the org map |
 
 **Person fields by module.** Write them with `person.create` / `person.update --extensions '{"<module>":{...}}'`; `null` clears one. A module the notebook doesn't use is refused.
 
@@ -19,7 +19,7 @@ Everything belongs to one user; there are no accounts, orgs or permissions. Ids 
 
 - `person.get` returns `groups` (each with `kind` and `kindName`), `ownedGroups` (the groups they own, each with `external`) and `extensions` (each module's data).
 - **Me:** `person.setMe --id <id>` (or `null`) marks the notebook's owner, one at most. `person.list` and `person.get` return `isMe` and `toMe`, each relationship between that person and me labelled from their side (`["Child of"]`).
-- A work notebook starts with the group kinds TEAM, DEPARTMENT (exclusive), VENDOR and CLIENT (both external; an older notebook may lack them: `groupKind.create --key VENDOR --name Vendor --external true`); a home notebook with FAMILY and FRIENDS. Add others with `groupKind.create` when the user agrees.
+- A work notebook starts with the group kinds TEAM, DEPARTMENT (exclusive), VENDOR and CLIENT (both external; an older notebook may lack them: `groupKind.create --key VENDOR --name Vendor --external true`); a home notebook with FAMILY, FRIENDS and SERVICE (external; `groupKind.create --key SERVICE --name Service --plural Services --external true` where it's missing). Add others with `groupKind.create` when the user agrees.
 - Deleting a person removes their memberships and their module data, and clears them as anyone's lead and as any group's owner. Deleting a group kind is refused while groups use it, unless `--moveTo` names another kind.
 - A home notebook has no goals (the `goal.*` tools are refused there) and no org fields; the home page lists birthdays in the next 30 days.
 

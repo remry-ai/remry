@@ -11,8 +11,8 @@ export interface ProfileOption {
 
 /** Every profile, `work` first (the default). A Record, so a new profile can't be left out. */
 const PROFILES: Readonly<Record<NotebookProfile, Omit<ProfileOption, 'id'>>> = {
-  work: { name: 'Work', hint: 'Titles, leads, teams and departments, the org map, and goals.' },
-  home: { name: 'Home', hint: 'Birthdays, families and friends, and how people are related.' }
+  work: { name: 'Work', hint: 'Titles, leads, teams and departments, vendors and clients, the org map, and goals.' },
+  home: { name: 'Home', hint: 'Birthdays, families and friends, services, and how people are related.' }
 };
 
 export const PROFILE_OPTIONS: readonly ProfileOption[] = (Object.keys(PROFILES) as NotebookProfile[]).map((id) => ({ id, ...PROFILES[id] }));

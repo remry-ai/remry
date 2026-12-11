@@ -1,7 +1,7 @@
 <script lang="ts">
   // Create or edit a group kind: its key, name, plural, whether a person can be in
   // only one group of it (like a department), and whether its groups are outside
-  // companies (vendors, clients) whose members are contacts, kept off the org chart.
+  // companies (vendors, clients, a household's services) whose members are contacts there.
   import { trpc } from '$shared/trpc/client';
   import Field from '$lib/ui/Field.svelte';
   import { submit } from '$lib/ui/submit';
@@ -79,7 +79,7 @@
       <input {id} type="checkbox" bind:checked={exclusive} />
     {/snippet}
   </Field>
-  <Field label="Outside companies" hint="Like vendors or clients: members are contacts there, listed under Outside on the org map.">
+  <Field label="Outside companies" hint="Like vendors, clients or services: members are contacts there, not part of your org or household.">
     {#snippet children({ id })}
       <input {id} type="checkbox" bind:checked={external} />
     {/snippet}

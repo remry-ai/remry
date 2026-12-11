@@ -23,6 +23,7 @@ describe('notebookModel', () => {
     expect(home.shows('GOAL')).toBe(false);
     expect(home.shows('GROUP')).toBe(true);
     expect(home.personFields.map((f) => f.key)).toEqual(['knownAs', 'birthday']);
+    expect(home.groupKinds.map((k) => [k.key, k.external])).toEqual([['FAMILY', false], ['FRIENDS', false], ['SERVICE', true]]);
     expect(home.personRelationKinds.map((k) => k.key)).toContain('SIBLING_OF');
     expect(home.personRelationKinds.map((k) => k.key)).not.toContain('LEAD_OF');
     expect(home.homeWidgets).toEqual(['birthdays']);

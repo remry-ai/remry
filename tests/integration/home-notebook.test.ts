@@ -6,7 +6,7 @@ import { getRegistry } from '../../src/shared/registry.server';
 import { ensureDatabase } from '../../src/shared/db/bootstrap.server';
 import { createTodo, listTodosForEntity, updateTodo } from '../../src/api/attached/todo/operations';
 import { createPerson, deletePerson, getPerson, listPersons, setMe, updatePerson } from '../../src/api/person/operations';
-import { addGroupMember, createGroup } from '../../src/api/group/operations';
+import { addGroupMember, createGroup, getGroup } from '../../src/api/group/operations';
 import { seedGroupKinds } from '../../src/api/group-kind/operations';
 import { createPersonRelationKind, deletePersonRelationKind, listPersonRelationKinds, seedPersonRelationKinds, updatePersonRelationKind } from '../../src/api/person-relation-kind/operations';
 import { addPersonRelation } from '../../src/api/person-relation/operations';
@@ -147,6 +147,19 @@ describe('groups and modules', () => {
       ['Friends', 'Climbing crew'],
       ['House', 'House on Oak Ave']
     ]);
+  });
+
+  it('keeps a service the household uses, with its contact and who deals with it', async () => {
+    const r = reg();
+    await seedGroupKinds(r, PERSONAL_MODULE.groupKinds);
+    const joe = must(await createPerson(r, { name: 'Joe the plumber' }));
+    const sasha = must(await createPerson(r, { name: 'Sasha' }));
+    const fixit = must(await createGroup(r, { kind: 'SERVICE', name: 'Fixit Plumbing', ownerId: sasha.id }));
+    must(await addGroupMember(r, fixit.id, joe.id));
+    const group = must(await getGroup(r, fixit.id));
+    expect([group.kindName, group.external, group.owner?.name]).toEqual(['Service', true, 'Sasha']);
+    expect(group.members.map((m) => m.personName)).toEqual(['Joe the plumber']);
+    expect(must(await getPerson(r, sasha.id)).ownedGroups.map((g) => g.name)).toEqual(['Fixit Plumbing']);
   });
 
   it('refuses what a notebook\'s modules don\'t include', async () => {
