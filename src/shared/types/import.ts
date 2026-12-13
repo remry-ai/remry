@@ -39,3 +39,21 @@ export interface ImportResult {
   readonly imagesMissing: readonly string[];
   readonly problems: readonly ImportProblem[];
 }
+
+/**
+ * What `entity.importPreview` finds in an import before anything is written: what made it
+ * (a Remry markdown export, or other markdown), the items at its top, how many of each kind,
+ * its images and how many items are already in this notebook. Read by the app's Import popup.
+ */
+export interface ImportPreview {
+  /** `remry` when every markdown file has Remry front matter, `markdown` when none does, else `mixed`. */
+  readonly source: 'remry' | 'markdown' | 'mixed';
+  /** The items with no parent in the import, in order. */
+  readonly tops: readonly { readonly kind: ImportedKind; readonly title: string; readonly bodyType: string }[];
+  readonly counts: Readonly<Record<ImportedKind, number>>;
+  readonly images: number;
+  /** Items exported from this notebook whose id is still here (`existing` decides what happens). */
+  readonly existing: number;
+  /** Files left out: not markdown or an image. */
+  readonly ignored: readonly string[];
+}

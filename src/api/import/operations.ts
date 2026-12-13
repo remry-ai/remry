@@ -12,7 +12,7 @@
 import type { Registry } from '$shared/registry';
 import { ok, err, type Result } from '$shared/utils/result';
 import type { BodyType } from '$shared/types/body-types';
-import type { ImportExisting, ImportProblem, ImportResult, ImportUnderType, ImportedItem, ImportedKind } from '$shared/types/import';
+import type { ImportExisting, ImportPreview, ImportProblem, ImportResult, ImportUnderType, ImportedItem, ImportedKind } from '$shared/types/import';
 import { docPath, entityPath } from '$shared/utils/entity';
 import type { EntityType } from '$shared/types/enums';
 import { ensureAttachable, ensureWritable } from '$api/_archive';
@@ -147,6 +147,25 @@ interface Made {
   readonly id: string;
   readonly path: string;
 }
+
+/** What an import holds, read without writing anything: for the app's Import popup. */
+export const previewImport = async (reg: Pick<Registry, 'prisma'>, files: readonly ImportFile[]): Promise<Result<ImportPreview>> => {
+  const plan = planImport(files);
+  if (plan.items.length === 0) {
+    return err(new Error('No markdown files here. Choose a Remry markdown export (.zip), or .md files with their images, or a folder of them.'));
+  }
+  const fromRemry = plan.items.filter((i) => i.remryId !== null).length;
+  const existing = await findExisting(reg, plan.items);
+  const count = (kind: ImportedKind): number => plan.items.filter((i) => i.kind === kind).length;
+  return ok({
+    source: fromRemry === plan.items.length ? 'remry' : fromRemry === 0 ? 'markdown' : 'mixed',
+    tops: plan.items.filter((i) => !i.parentKey).map((i) => ({ kind: i.kind, title: i.title, bodyType: i.bodyType })),
+    counts: { PAGE: count('PAGE'), PROJECT: count('PROJECT'), DOC: count('DOC') },
+    images: plan.images.size,
+    existing: plan.items.filter((i) => i.remryId && existing.get(i.remryId)?.kind === i.kind).length,
+    ignored: plan.ignored
+  });
+};
 
 export const importMarkdown = async (reg: Reg, input: ImportInput, options: ImportOptions): Promise<Result<ImportResult>> => {
   const plan = planImport(input.files);

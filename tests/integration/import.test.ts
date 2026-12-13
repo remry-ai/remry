@@ -11,7 +11,7 @@ import { createPage, getPage, updatePage, uploadPageImage } from '../../src/api/
 import { createProject } from '../../src/api/project/operations';
 import { addDoc, updateDoc } from '../../src/api/attached/doc/operations';
 import { exportTree } from '../../src/api/entity/export-tree';
-import { importMarkdown } from '../../src/api/import/operations';
+import { importMarkdown, previewImport } from '../../src/api/import/operations';
 import { planMarkdownExport, finishMarkdown } from '../../src/lib/doc/markdown-export';
 import { buildZip } from '../../src/lib/doc/zip';
 import { readZip } from '../../src/api/import/zip';
@@ -128,6 +128,23 @@ describe('entity.import', () => {
     expect(guidePage.content).toContain('storage://pages/');
     expect(guidePage.content.startsWith('# Guide')).toBe(false);
     expect(value(await getPage(reg, setup!.id)).content).toContain('*Image lost: gone. Paste it again.*');
+  });
+
+  it('previews an import without writing: what made it, its top items, counts and what is already here', async () => {
+    const project = value(await createProject(reg, { name: 'Preview launch' }));
+    value(await addDoc(reg, 'PROJECT', project.id, { title: 'Preview plan' }));
+    const files = await exportZip('PROJECT', project.id);
+    const projects = await reg.prisma.project.count();
+
+    const here = value(await previewImport(reg, files));
+    expect(here).toMatchObject({ source: 'remry', tops: [{ kind: 'PROJECT', title: 'Preview launch' }], counts: { PROJECT: 1, DOC: 1, PAGE: 0 }, existing: 2 });
+    expect(await reg.prisma.project.count()).toBe(projects);
+    expect(value(await previewImport(await otherNotebook(), files)).existing).toBe(0);
+
+    const plain = value(await previewImport(reg, [{ path: 'Notes/A.md', bytes: new TextEncoder().encode('Hi') }, { path: 'x.txt', bytes: new Uint8Array() }]));
+    expect(plain).toMatchObject({ source: 'markdown', tops: [{ kind: 'PAGE', title: 'A' }], counts: { PAGE: 1 }, ignored: ['x.txt'] });
+    const none = await previewImport(reg, [{ path: 'a.txt', bytes: new Uint8Array() }]);
+    expect(!none.ok && none.error.message).toContain('No markdown files');
   });
 
   it('refuses before writing when there is nothing to import or nowhere to put it', async () => {

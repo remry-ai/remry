@@ -1,6 +1,7 @@
 <script lang="ts">
   // The chevron beside the notebook title in the top bar: the notebooks, then
-  // links to create and manage notebooks, then this notebook's Branding, and the
+  // links to create and manage notebooks, then this notebook's Branding and Import (rarely
+  // used, so kept out of the pages), and the
   // computer-wide AI assistant choice and License page (kept here rather than in the nav,
   // which has little room).
   import Menu, { type MenuItem } from '$lib/ui/Menu.svelte';
@@ -27,6 +28,7 @@
     { label: 'New notebook…', divided: true, onSelect: () => { openPopup('new-notebook'); } },
     { label: 'Manage notebooks', href: '/app/notebooks' },
     { label: 'Branding', href: '/app/branding', divided: true },
+    { label: 'Import…', onSelect: () => { openPopup('import'); } },
     { label: 'AI assistant…', divided: true, onSelect: () => { openPopup(LLM_POPUP); } },
     { label: 'Other devices', href: '/app/other-devices' },
     { label: 'License', href: '/app/license' }

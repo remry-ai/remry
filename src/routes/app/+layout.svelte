@@ -4,6 +4,7 @@
   import CreateTodoPopup from "$lib/todo/components/CreateTodoPopup.svelte";
   import NewNotebookPopup from "$lib/notebook/components/NewNotebookPopup.svelte";
   import LlmChoicePopup from "$lib/assist/components/LlmChoicePopup.svelte";
+  import ImportPopup from "$lib/common/ImportPopup.svelte";
   import { layoutConfig } from "$lib/stores/layout";
 
   import type { Snippet } from "svelte";
@@ -25,6 +26,7 @@
   <CreateTodoPopup />
   <NewNotebookPopup />
   <LlmChoicePopup />
+  <ImportPopup />
 
   <AppShell
     showInfoPanel={!$layoutConfig.hideInfoPanel}

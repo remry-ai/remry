@@ -25,8 +25,11 @@ export const importInput = z.object({
 
 export type ImportRequest = z.infer<typeof importInput>;
 
+/** `entity.importPreview` takes the same files, without where they go. */
+export const importPreviewInput = importInput.pick({ archiveBase64: true, files: true });
+
 /** The files the request carries, unpacked. */
-export const requestFiles = (input: ImportRequest): Result<readonly ImportFile[]> => {
+export const requestFiles = (input: Pick<ImportRequest, 'archiveBase64' | 'files'> & Partial<Pick<ImportRequest, 'underType' | 'underId'>>): Result<readonly ImportFile[]> => {
   if ((input.archiveBase64 === undefined) === (input.files === undefined)) {
     return err(new Error('Send either archiveBase64 (a .zip) or files, not both or neither.'));
   }

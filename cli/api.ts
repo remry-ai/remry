@@ -29,6 +29,8 @@ export const APP_ONLY: ReadonlySet<string> = new Set([
   'entity.deletePreview',
   // The app's markdown export reads a whole tree with its content; Claude reads pages and docs with their own tools.
   'entity.exportTree',
+  // The app's Import popup reads an import before making it; Claude reads the files itself.
+  'entity.importPreview',
   // The app's own views: reactions and the home graph.
   'emoji.list', 'emoji.toggle', 'home.graph',
   // The ⌘K finder's list of every doc; Claude finds docs with doc.list on an entity or search.query.

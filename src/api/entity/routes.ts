@@ -23,8 +23,8 @@ import { previewDelete } from './delete-preview';
 import { PREVIEWABLE_TYPES } from '$shared/types/delete-preview';
 import { EXPORT_ROOT_TYPES } from '$shared/types/export-tree';
 import { exportTree } from './export-tree';
-import { importMarkdown } from '$api/import/operations';
-import { importInput, requestFiles } from '$api/import/routes-input';
+import { importMarkdown, previewImport } from '$api/import/operations';
+import { importInput, importPreviewInput, requestFiles } from '$api/import/routes-input';
 import { countDrawings } from '$api/_license';
 import { canAddDrawing, drawingLimitMessage, isProActive } from '$shared/types/license';
 import { ok } from '$shared/utils/result';
@@ -94,6 +94,16 @@ export const entityRouter = router({
     .meta({ description: 'A page with its sub-pages, a project with its docs and sub-projects, or one doc, with content, for a markdown export.' })
     .input(z.object({ entityType: z.enum(EXPORT_ROOT_TYPES), id: z.string() }))
     .query(({ ctx, input }) => exportTree(ctx.reg, input.entityType, input.id)),
+
+  // What an import holds, before it's made: the app's Import popup shows it and offers where to put it.
+  importPreview: procedure
+    .meta({ description: 'Reads an import (the same archiveBase64 or files as entity.import) without writing: whether it is a Remry markdown export, its top items, counts by kind, images, and how many are already here.' })
+    .input(importPreviewInput)
+    .mutation(async ({ ctx, input }) => {
+      const files = requestFiles(input);
+      if (!files.ok) return files;
+      return previewImport(ctx.reg, files.value);
+    }),
 
   // Makes pages, projects and docs from markdown (a Remry markdown export or any .md files),
   // with their images and the links between them (src/api/import/).
