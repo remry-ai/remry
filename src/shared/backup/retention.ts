@@ -11,6 +11,9 @@ export interface RetentionPolicy {
 
 export const DEFAULT_RETENTION: RetentionPolicy = { keepAllHours: 48, dailyDays: 30, weeklyWeeks: 26, minKeep: 3 };
 
+/** Cloud backups keep less: the newest a day for 30 days, then a week for 26 weeks (hourly ones stay local). */
+export const REMOTE_RETENTION: RetentionPolicy = { keepAllHours: 0, dailyDays: 30, weeklyWeeks: 26, minKeep: 3 };
+
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
 

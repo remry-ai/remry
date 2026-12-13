@@ -34,7 +34,9 @@ export const APP_ONLY: ReadonlySet<string> = new Set([
   // The app's own views: reactions and the home graph.
   'emoji.list', 'emoji.toggle', 'home.graph',
   // The ⌘K finder's list of every doc; Claude finds docs with doc.list on an entity or search.query.
-  'doc.titles'
+  'doc.titles',
+  // A passphrase, recovery key or bucket secret is typed into the app, never passed through a tool.
+  'backupCloud.setUp', 'backupCloud.setPassphrase', 'backupCloud.turnOff'
 ]);
 
 export const procedures: readonly ProcedureMeta[] = listProcedures(appRouter, APP_ONLY);

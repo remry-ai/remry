@@ -43,7 +43,7 @@
 <svelte:head><title>License</title></svelte:head>
 
 <div class="page">
-  <PageHeader title="License" description="Remry Pro unlocks AI assist, Sync now, unlimited drawings, branding and other devices. A license lasts a year, and everything else, full-text search and PDF export included, is free." />
+  <PageHeader title="License" description="Remry Pro unlocks AI assist, Sync now, unlimited drawings, branding, other devices and hosted backups. A license lasts a year, and everything else, full-text search and PDF export included, is free." />
 
   <section class="card status">
     {#if active}

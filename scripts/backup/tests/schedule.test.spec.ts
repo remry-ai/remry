@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { isBackupDue, isLockStale } from '../schedule';
+import { isBackupDue } from '../schedule';
+import { isLockStale } from '$shared/backup/lock.server';
 
 const now = new Date('2026-09-30T12:00:00Z');
 

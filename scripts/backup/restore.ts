@@ -10,7 +10,8 @@ import { databasePath, filesDir } from '$shared/settings/server/paths';
 import { migrateDatabase } from '$shared/db/bootstrap.server';
 import { getRegistry } from '$shared/registry.server';
 import { ok, err, type Result } from '$shared/utils/result';
-import { createSnapshot, listSnapshots } from './snapshot';
+import { listSnapshots, SNAPSHOT_DATABASE } from '$shared/backup/snapshots.server';
+import { createSnapshot } from '$shared/backup/snapshot.server';
 import { isPortListening } from './port';
 import { APP_PORT, DEV_PORT, LEGACY_APP_PORTS } from '../../cli/app-ports';
 
@@ -38,7 +39,7 @@ export const restoreSnapshot = async (
       : `Snapshot ${target} not found in notebook ${notebook}`));
   }
 
-  const check = createClient({ url: `file:${join(snapshot.path, 'working-notes.db')}` });
+  const check = createClient({ url: `file:${join(snapshot.path, SNAPSHOT_DATABASE)}` });
   try {
     const verdict = String((await check.execute('PRAGMA integrity_check')).rows[0]?.[0] ?? '');
     if (verdict !== 'ok') return err(new Error(`Snapshot ${snapshot.id} failed its integrity check: ${verdict}`));
@@ -56,7 +57,7 @@ export const restoreSnapshot = async (
   await getRegistry(notebook).prisma.$disconnect();
   const db = databasePath(settings, notebook);
   for (const suffix of ['', '-wal', '-shm']) await rm(`${db}${suffix}`, { force: true });
-  await copyFile(join(snapshot.path, 'working-notes.db'), db);
+  await copyFile(join(snapshot.path, SNAPSHOT_DATABASE), db);
 
   const files = filesDir(settings, notebook);
   await rm(files, { recursive: true, force: true });

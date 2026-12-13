@@ -14,10 +14,12 @@ import { readNotebooks, resolveCurrentNotebook } from '$shared/notebooks/current
 import { closeRegistries } from '$shared/registry.server';
 import type { NotebookInfo } from '$shared/types/notebook';
 import { ok, err, type Result } from '$shared/utils/result';
-import { createSnapshot, listSnapshots } from './snapshot';
+import { listSnapshots } from '$shared/backup/snapshots.server';
+import { createSnapshot } from '$shared/backup/snapshot.server';
 import { restoreSnapshot } from './restore';
 import { LABEL, LEGACY_LABELS, backupLogFile, installAgent, thisBackupCommand, uninstallAgent } from './launchd';
-import { runBackupsIfDue, withBackupLock } from './schedule';
+import { withBackupLock } from '$shared/backup/lock.server';
+import { runBackupsIfDue } from './schedule';
 
 const args = process.argv.slice(2);
 const command = args[0] && !args[0].startsWith('--') ? args[0] : 'run';
@@ -58,6 +60,7 @@ const main = async (): Promise<number> => {
         }
         for (const created of result.created) console.log(`${stamp()} created ${created}`);
         for (const failure of result.failed) console.error(`${stamp()} backup failed: ${failure}`);
+        if (result.cloud) console.log(`${stamp()} ${result.cloud}`);
         return result.failed.length ? 1 : 0;
       }
       const ran = await withBackupLock(async () => {

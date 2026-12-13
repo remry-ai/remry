@@ -46,7 +46,8 @@ const staleAppStopped = await stopStaleApp(appOwner).catch((error: unknown) => {
 const { procedures, callProcedure, disconnect } = await import('./api');
 const { appPageLink, withAppLinks } = await import('./app-links');
 const { callInstalled, installedNow, shouldHandOff } = await import('./newer-install');
-const { createSnapshot, listSnapshots } = await import('../scripts/backup/snapshot');
+const { createSnapshot } = await import('../src/shared/backup/snapshot.server');
+const { listSnapshots } = await import('../src/shared/backup/snapshots.server');
 const { resolveCurrentNotebook } = await import('../src/shared/notebooks/current.server');
 const { notebookFromEnv } = await import('../src/shared/notebooks/resolve');
 if (staleAppStopped) void startOwnApp(appOwner).catch((error: unknown) => console.error(error));

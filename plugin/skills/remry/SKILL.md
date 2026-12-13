@@ -494,3 +494,11 @@ Snapshots are kept on this computer in the `Backups` folder, per notebook. Every
 - A snapshot covers one notebook: `backup_snapshot` with `notebook`, or `remry backup --force --reason "<why>" --notebook <id>`. Snapshot the notebook you're about to change.
 - `backup_list` (with `notebook`), or `remry backup list` for every notebook
 - Restore **only when the user asks**, and only from a shell on the user's computer: `remry backup restore <id|latest> --notebook <id>`. The app must be closed. Restore snapshots the current data first, so it can be undone. In Cowork, or without a shell on their computer, give the user the command to run in Terminal: `"$HOME/Library/Application Support/Remry/App/current/remry" backup restore <id|latest> --notebook <id>` on a Mac, or in PowerShell on Windows: `& "$env:LOCALAPPDATA\Remry\App\current\remry.exe" backup restore <id|latest> --notebook <id>`.
+
+### Cloud backups
+
+The user can also keep encrypted copies off the computer: Remry's hosted backups (Remry Pro), their own S3 bucket (Tigris, AWS, R2, B2) or a folder on another drive. They set this up themselves on the app's **Backups** page (notebook menu → Backups): it needs a passphrase and shows a recovery key once, so never ask for either, or for a bucket's keys, in chat. Send them to the page (`app_open`, then `/app/backups`).
+
+- `backupCloud_status`: whether it's on, where to, and how the last upload went.
+- `backupCloud_backUpNow`: snapshot what changed and upload it now, when the user asks.
+- `backupCloud_list` then `backupCloud_download` (`folder`, optional `snapshot`), **only when the user asks** to bring something back. A notebook this computer lacks comes back ready to open; one it has comes back as a local snapshot, and the result's `command` restores it while the app is closed (as above).

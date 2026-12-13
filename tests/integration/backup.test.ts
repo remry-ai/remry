@@ -6,9 +6,11 @@ import { createServer, type AddressInfo } from 'node:net';
 import { once } from 'node:events';
 import { join, resolve } from 'node:path';
 import { getRegistry } from '../../src/shared/registry.server';
-import { createSnapshot, listSnapshots } from '../../scripts/backup/snapshot';
+import { createSnapshot } from '../../src/shared/backup/snapshot.server';
+import { listSnapshots } from '../../src/shared/backup/snapshots.server';
 import { restoreSnapshot } from '../../scripts/backup/restore';
-import { readLastRun, runBackupsIfDue, withBackupLock } from '../../scripts/backup/schedule';
+import { readLastRun, runBackupsIfDue } from '../../scripts/backup/schedule';
+import { withBackupLock } from '../../src/shared/backup/lock.server';
 import { OTHER_NOTEBOOK, TEST_NOTEBOOK } from './test-notebooks';
 
 const at = (second: number): Date => new Date(Date.UTC(2026, 8, 12, 12, 0, second));
@@ -99,6 +101,6 @@ describe('backups', () => {
 
     // An hour later with nothing changed: it runs, but takes no new snapshot.
     const later = await runBackupsIfDue(() => new Date(hour.getTime() + 61 * 60_000));
-    expect(later).toEqual({ created: [], failed: [] });
+    expect(later).toEqual({ created: [], failed: [], cloud: null });
   });
 });

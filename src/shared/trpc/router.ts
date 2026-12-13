@@ -29,6 +29,7 @@ import { syncRouter } from '$api/attached/sync/routes';
 import { searchRouter } from '$api/search/routes';
 import { licenseRouter } from '$api/license/routes';
 import { remoteAccessRouter } from '$api/remote-access/routes';
+import { backupCloudRouter } from '$api/backup-cloud/routes';
 import { entityRouter } from '$api/entity/routes';
 
 export const appRouter = router({
@@ -38,6 +39,7 @@ export const appRouter = router({
   search: searchRouter,
   license: licenseRouter,
   remoteAccess: remoteAccessRouter,
+  backupCloud: backupCloudRouter,
   entity: entityRouter,
   branding: brandingRouter,
   project: projectRouter,

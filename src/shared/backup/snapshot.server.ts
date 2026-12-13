@@ -1,4 +1,4 @@
-// Snapshots of one notebook: a consistent copy of its database (VACUUM INTO), its
+// Taking a snapshot of one notebook: a consistent copy of its database (VACUUM INTO), its
 // uploaded files and a manifest, in <data dir>/Backups/<notebook>/<id>/. Taken
 // only when the data changed, unless forced.
 
@@ -10,34 +10,7 @@ import { settings } from '$shared/settings/server/index.server';
 import { backupsDir, databaseUrl, filesDir } from '$shared/settings/server/paths';
 import { ensureDatabase } from '$shared/db/bootstrap.server';
 import { parseSnapshotId, selectSnapshotsToKeep, snapshotId } from './retention';
-
-export interface FileEntry {
-  readonly path: string;
-  readonly size: number;
-  readonly mtimeMs: number;
-}
-
-export interface SnapshotManifest {
-  /** 2 added `notebook`. Snapshots from before notebooks are version 1. */
-  readonly version: 1 | 2;
-  readonly id: string;
-  readonly notebook?: string;
-  readonly createdAt: string;
-  readonly reason: string;
-  /** Hash of every table's rows, the applied migrations and the file list. */
-  readonly fingerprint: string;
-  readonly dbSha256: string;
-  readonly migrations: readonly string[];
-  readonly counts: Readonly<Record<string, number>>;
-  readonly files: readonly FileEntry[];
-  readonly bytes: number;
-}
-
-export interface Snapshot {
-  readonly id: string;
-  readonly path: string;
-  readonly manifest: SnapshotManifest;
-}
+import { listSnapshots, type FileEntry, type Snapshot, type SnapshotManifest, SNAPSHOT_DATABASE } from './snapshots.server';
 
 export interface SnapshotOutcome {
   readonly status: 'created' | 'unchanged';
@@ -104,22 +77,6 @@ const fingerprintData = async (
   return { fingerprint: hash.digest('hex'), counts, migrations };
 };
 
-/** A notebook's complete snapshots, newest first. */
-export const listSnapshots = async (notebook: string): Promise<readonly Snapshot[]> => {
-  const root = backupsDir(settings, notebook);
-  const names = await readdir(root).catch(() => [] as string[]);
-  const snapshots: Snapshot[] = [];
-  for (const id of names.filter((n) => parseSnapshotId(n) !== null)) {
-    try {
-      const manifest = JSON.parse(await readFile(join(root, id, 'manifest.json'), 'utf8')) as SnapshotManifest;
-      snapshots.push({ id, path: join(root, id), manifest });
-    } catch {
-      // Not a complete snapshot; ignore it.
-    }
-  }
-  return snapshots.sort((a, b) => b.id.localeCompare(a.id));
-};
-
 export const pruneSnapshots = async (notebook: string, now: Date): Promise<readonly string[]> => {
   const root = backupsDir(settings, notebook);
   const names = await readdir(root).catch(() => [] as string[]);
@@ -170,7 +127,7 @@ export const createSnapshot = async (options: SnapshotOptions): Promise<Snapshot
     await mkdir(join(partial, 'files'), { recursive: true });
 
     // VACUUM INTO writes a consistent, compact copy even while the app is writing.
-    const dbCopy = join(partial, 'working-notes.db');
+    const dbCopy = join(partial, SNAPSHOT_DATABASE);
     await client.execute({ sql: 'VACUUM INTO ?', args: [dbCopy] });
     let bytes = (await stat(dbCopy)).size;
 

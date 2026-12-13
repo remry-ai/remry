@@ -13,7 +13,7 @@ templates, no plugins.
 > **Get it:** [Mac (Apple silicon)](https://github.com/remry-ai/remry/releases/latest/download/Remry-macos-arm64.dmg) ·
 > [Windows](https://github.com/remry-ai/remry/releases/latest/download/Remry-windows-x64-setup.exe),
 > then connect Claude with [docs/INSTALL.md](docs/INSTALL.md).
-> Remry is free; [Remry Pro](#remry-pro) adds sync docs, AI assist in the app, unlimited drawings, branding and opening it on other devices.
+> Remry is free; [Remry Pro](#remry-pro) adds sync docs, AI assist in the app, unlimited drawings, branding, opening it on other devices and hosted backups.
 > More at [remry.ai](https://remry.ai).
 
 ![A tour: telling Claude about a new hire, a note and a todo on her page, a blocked project, the projects timeline and a peek, a goal check-in, a wiki page, and a doc with charts](docs/images/demo.gif)
@@ -233,6 +233,8 @@ Remry is free. **Remry Pro** is a yearly license that adds:
 - **Unlimited drawings:** each notebook has 3 free; Pro removes the limit.
 - **Branding:** your organisation's colours and icon, on screen and in PDFs.
 - **Other devices:** open Remry on your phone or another computer over Tailscale.
+- **Hosted backups:** encrypted copies of your notebooks kept off your computer, with nothing to set
+  up. (Backing up to your own S3 bucket, such as Tigris, or to another drive is free.)
 
 Full-text search, spreadsheets, PDF export and everything else you do through Claude stay free.
 

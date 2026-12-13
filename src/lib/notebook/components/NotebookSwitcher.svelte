@@ -30,6 +30,7 @@
     { label: 'Branding', href: '/app/branding', divided: true },
     { label: 'Import…', onSelect: () => { openPopup('import'); } },
     { label: 'AI assistant…', divided: true, onSelect: () => { openPopup(LLM_POPUP); } },
+    { label: 'Backups', href: '/app/backups' },
     { label: 'Other devices', href: '/app/other-devices' },
     { label: 'License', href: '/app/license' }
   ]);

@@ -11,7 +11,7 @@ const invalid: LicenseStatus = { state: 'invalid', licensee: null, expires: null
 
 describe('Pro features', () => {
   it('leaves full-text search and spreadsheets free', () => {
-    expect(PRO_FEATURES).toEqual(['ai', 'sync', 'drawings', 'branding', 'other-devices']);
+    expect(PRO_FEATURES).toEqual(['ai', 'sync', 'drawings', 'branding', 'other-devices', 'cloud-backup']);
     expect(PRO_FEATURES as readonly string[]).not.toContain('search');
     expect(PRO_FEATURES as readonly string[]).not.toContain('pdf-export');
   });

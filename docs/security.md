@@ -8,8 +8,8 @@ To report a vulnerability, see [SECURITY.md](../SECURITY.md).
 
 - Remry is a single-user notebook. It stores everything in SQLite files and plain files in the user's own data folder. It has no accounts, no server of its own, no telemetry and no analytics.
 - It listens only on `127.0.0.1`. It answers requests from other devices only when the user turns on tailnet access, which is off by default.
-- It makes six kinds of outbound request. Four happen only when the user acts. The other two happen by default: the desktop app's update check, which a user or IT team can turn off, and remote images in notes (a known gap, not an intended exception), which nothing can turn off today.
-- Nothing is encrypted by Remry. At rest, the data relies on full-disk encryption (FileVault, BitLocker) and the OS's file permissions.
+- It makes seven kinds of outbound request. Five happen only when the user acts or turns them on. The other two happen by default: the desktop app's update check, which a user or IT team can turn off, and remote images in notes (a known gap, not an intended exception), which nothing can turn off today.
+- Nothing on this computer is encrypted by Remry. At rest, the data relies on full-disk encryption (FileVault, BitLocker) and the OS's file permissions. Cloud backups, off by default, are encrypted on this computer before they leave it.
 
 ## Data at rest
 
@@ -29,7 +29,7 @@ Logs go to `~/Library/Logs/Remry/` on macOS, `<data folder>\Logs` on Windows and
 
 | Path | Format | Contents |
 |---|---|---|
-| `settings.json` | JSON, written with mode `0600` (`src/shared/settings/server/root-settings.server.ts:39`) | Default notebook, license key, tailnet name, chosen AI assistant CLI |
+| `settings.json` | JSON, written with mode `0600` (`src/shared/settings/server/root-settings.server.ts:39`) | Default notebook, license key, tailnet name, chosen AI assistant CLI, and with cloud backups on, their destination, data key and (for the user's own bucket) its access key |
 | `Notebooks/<id>/notebook.json` | JSON | The notebook's name and profile |
 | `Notebooks/<id>/working-notes.db` (plus `-wal`, `-shm`) | SQLite in WAL mode (`src/shared/db/libsql.server.ts:45`) | All notebook content: people, groups, projects, goals, notes, docs, wiki pages, todos, comments, saved chats with the assistant (`page_chat`) |
 | `Notebooks/<id>/files/` | The files as uploaded | Uploaded PDFs and images, editor images, branding images |
@@ -39,19 +39,23 @@ Logs go to `~/Library/Logs/Remry/` on macOS, `<data folder>\Logs` on Windows and
 
 ### Encryption
 
-Remry encrypts nothing at rest. The database, uploaded files, backups and `settings.json` are plain files. Confidentiality at rest depends on:
+Remry encrypts nothing at rest on this computer. The database, uploaded files, local snapshots and `settings.json` are plain files. Cloud backups, below, are the one exception: only what leaves the computer is encrypted. Confidentiality at rest depends on:
 
 - full-disk encryption (FileVault, BitLocker, LUKS), which Remry neither checks for nor requires
 - the OS's file permissions on the user's home folder. Remry sets `0600` on `settings.json` only, so every other file gets the OS default. On macOS `~/Library` is private to the user by default. On Linux, `~/.local/share` files are often readable by other local users under the common `022` umask (UNVERIFIED for any given distribution).
 
 ### Backups
 
-`scripts/backup/` takes local snapshots only:
+`src/shared/backup/` and `scripts/backup/` take local snapshots, and, only once the user sets them up, cloud backups:
 
-- **What:** a consistent copy of each changed notebook's database made with SQLite's `VACUUM INTO` (`scripts/backup/snapshot.ts:174`), plus its files, hard-linked when unchanged.
+- **What:** a consistent copy of each changed notebook's database made with SQLite's `VACUUM INTO` (`createSnapshot`, `src/shared/backup/snapshot.server.ts`), plus its files, hard-linked when unchanged.
 - **When:** hourly, from whichever Remry process is running. The MCP server and the desktop app's server check every 5 minutes (`scripts/backup/schedule.ts:16`). On macOS, `remry backup install` optionally adds a LaunchAgent, `dev.jweatherby.remry.backup` (`scripts/backup/launchd.ts:11`).
 - **Where:** `Backups/<id>/` in the same data folder, on the same disk, unencrypted. They aren't sent anywhere. Time Machine or another system backup picks up the data folder like any other.
-- **Retention** (`scripts/backup/retention.ts`): everything from the last 48 hours, then daily for 30 days, then weekly for 26 weeks.
+- **Retention** (`src/shared/backup/retention.ts`): everything from the last 48 hours, then daily for 30 days, then weekly for 26 weeks.
+- **Cloud backups** (off by default; `src/shared/backup/cloud.server.ts`, set up only on the app's Backups page, never through a tool): after the hourly snapshot, each notebook's newest one goes to a destination the user chose: Remry's hosted backups (Remry Pro), their own S3-compatible bucket, or a folder (an external drive or network share).
+  - **Encryption** (`src/shared/backup/crypto.ts`): every object is AES-256-GCM encrypted under a random 256-bit data key, with a fresh nonce and its name as associated data. The data key is stored in the destination's `keys.json` only wrapped: once by a key derived from the user's passphrase (scrypt, N=2^17, r=8, p=1) and once by a 160-bit recovery key shown once and never stored. Object names are HMACs under the data key, so the destination learns neither notebook ids nor file contents; it sees object sizes, times and how many there are.
+  - **On this computer:** the unwrapped data key, and for the user's own bucket its access key and secret, are in `settings.json` (`cloudBackup`, `0600`), so hourly uploads run unattended. Anyone who can read that file can already read the notebooks beside it.
+  - **Retention there:** one a day for 30 days, then one a week for 26 weeks; file objects nothing refers to are removed after a day.
 
 ### Browser storage
 
@@ -93,6 +97,8 @@ These are every outbound request in the code:
 | 4 | The user's AI assistant CLI | Only when the user clicks Convert with Claude, Re-read, Chat, `/ask` or Sync now in the web app. The CLI and MCP server refuse these (`APP_ONLY`, `cli/api.ts:18-24`). | Remry makes no request itself. It runs the user's installed `claude -p`, `copilot -p` or `bob run` (`src/shared/assist/claude-process.server.ts:66,121`) and passes the relevant notebook content as the prompt: the open page, the search hits or the uploaded file. That CLI sends it to Anthropic, GitHub or IBM under the user's own account and terms. Sync now can also let the CLI fetch the entity's linked URLs and use the user's own connectors, read-only (`src/shared/assist/CLAUDE.md`). | No. Most of these features need Remry Pro, and none runs without a click. | Don't use them, or have no assistant CLI installed. There is no admin setting. |
 | 5 | The user's Tailscale CLI | Only from the Other devices page, or `remoteAccess.set` | Remry makes no request itself. It runs `tailscale status --json`, `tailscale serve status --json`, `tailscale serve --bg --yes <port>` and `tailscale serve --https=443 off` (`src/shared/remote/tailscale.server.ts:39,56,63,94,118`). Tailscale's own traffic is Tailscale's. | No | Leave tailnet access off. |
 | 6 | Image upload from a URL | Only when Claude's tools (the CLI or MCP server, never the app: `refuseAppSources`, `src/api/_image-source.ts`) call `doc.uploadImage`, `page.uploadImage` or `branding.uploadImage` with `url` | A server-side GET for that http or https address (`fetchImage`, `src/api/_image-source.ts`), with `Accept: image/*` and no cookies or credentials, a 20-second timeout, at most 3 redirects (each checked to be http or https), and a cap of about 10 MB (3 MB for branding) checked against `Content-Length` and again while it streams. The response is kept only if its bytes are a PNG, JPEG, GIF or WebP (PNG or JPEG for branding), whatever its `Content-Type`. The address itself can carry anything Claude put in it; the host sees the IP address. | No | Don't pass `url`: send `path` or `dataBase64` instead. There is no admin setting. |
+
+| 7 | Cloud backups | Only once the user sets them up on the Backups page (`backupCloud.setUp`, app only); then hourly from the MCP server or the desktop app's server, and on Back up now | Encrypted objects only (above). To the user's own bucket: signed S3 requests to the endpoint they gave (`src/shared/backup/targets/s3.server.ts`). To Remry's hosted backups: the license key and object names, in a POST to `https://jweatherby.dev/api/remry/backup` (`REMRY_BACKUP_SERVICE`, `src/shared/types/site.ts`), which answers with short-lived signed URLs; the objects then go to the bucket those name (`src/shared/backup/targets/hosted.server.ts`). To a folder: no network. | No | Turn off on the Backups page (`backupCloud.turnOff`). What was uploaded stays there until deleted at the destination. |
 
 Links the user clicks, such as Buy Remry Pro (Stripe) and Help (GitHub) in `src/shared/types/site.ts:7-8`, open in the default browser. The app doesn't fetch them. The Claude plugin's updates come from Claude Code's plugin marketplace on GitHub, which is Claude's traffic, not Remry's.
 

@@ -3,7 +3,7 @@
 
 import { REMRY_LINKS } from './site';
 
-export const PRO_FEATURES = ['ai', 'sync', 'drawings', 'branding', 'other-devices'] as const;
+export const PRO_FEATURES = ['ai', 'sync', 'drawings', 'branding', 'other-devices', 'cloud-backup'] as const;
 export type ProFeature = (typeof PRO_FEATURES)[number];
 
 /** Drawings each notebook makes without a license; more need Remry Pro. Existing ones always stay editable. */
@@ -15,7 +15,8 @@ export const PRO_FEATURE_LABELS: Readonly<Record<ProFeature, string>> = {
   sync: 'Sync docs',
   drawings: `More than ${FREE_DRAWINGS} drawings`,
   branding: 'Branding',
-  'other-devices': 'Opening Remry on other devices'
+  'other-devices': 'Opening Remry on other devices',
+  'cloud-backup': 'Hosted backups'
 };
 
 /** What each feature covers, for the License page. */
@@ -24,7 +25,8 @@ export const PRO_FEATURE_DETAILS: Readonly<Record<ProFeature, string>> = {
   sync: 'Docs and pages kept in step with their sources, and Sync now to rewrite one in a click',
   drawings: `Free notebooks hold ${FREE_DRAWINGS} drawings each`,
   branding: 'Your colours, logo and letterhead, in the app and in PDFs',
-  'other-devices': 'Your phone or another computer on your tailnet'
+  'other-devices': 'Your phone or another computer on your tailnet',
+  'cloud-backup': 'Encrypted backups kept off this computer by Remry, with nothing to set up'
 };
 /** What a license key carries, signed. Dates are YYYY-MM-DD (UTC); a license is good through `expires`. */
 export interface LicensePayload {

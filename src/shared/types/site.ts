@@ -7,3 +7,10 @@ export const REMRY_LINKS = {
   buy: 'https://buy.stripe.com/bJefZg54rbNLa0H1sb0Jq01',
   help: 'https://github.com/remry-ai/remry#remry-pro'
 } as const;
+
+/**
+ * Remry Pro's hosted backups: the service that checks a license key and signs URLs for that
+ * license's folder in the backup bucket ($shared/backup/targets/hosted.server.ts). Called only
+ * once the user turns hosted backups on.
+ */
+export const REMRY_BACKUP_SERVICE = 'https://jweatherby.dev/api/remry/backup';

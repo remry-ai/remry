@@ -20,11 +20,12 @@ A local-only, single-user structured notebook: people and groups, projects, goal
   - Excalidraw share links, an encrypted copy of a drawing to and from `json.excalidraw.com` (`src/lib/drawing/CLAUDE.md`)
   - an image upload's `url` from Claude's tools: a GET for that one image (`src/api/_image-source.ts`, `src/api/CLAUDE.md` § Files)
   - the desktop app's signed updates from GitHub releases (`desktop/CLAUDE.md`)
+  - cloud backups, once the user sets them up: snapshots encrypted on the computer, then sent to Remry's hosted backups (Remry Pro), their own S3 bucket, or a folder (`scripts/backup/CLAUDE.md` § Cloud backups)
 
   Don't widen any of them without asking.
 
   **A known gap, not an exception:** remote images in markdown. The browser loads an `https://` image a note links to whenever the page shows (`img-src … https:` in `svelte.config.js`, `src/lib/common/MarkdownRenderer.svelte`), with no request from the user and no setting to stop it. It reveals the viewer's IP and that the note was opened, never the note's text. Don't build on it or add more remote loading. `docs/security.md` lists every outbound request for security reviewers, this one included; keep it in step.
-- **Data never leaves the computer.** No cloud sync and no git for data; backups are local snapshots.
+- **Data never leaves the computer unencrypted.** No cloud sync and no git for data. Backups are local snapshots, and cloud backups (opt-in) are encrypted here first with a key only the user's passphrase or recovery key unlocks.
 - **The network boundary is the security boundary** (`src/hooks.server.ts`). Keep all three parts: the server binds to `127.0.0.1`; a request whose hostname isn't loopback gets 403 (blocking DNS rebinding), except the user's own tailnet name when they've turned that on; and `/api/trpc` requires the `x-remry: 1` header (blocking cross-site requests).
 - **A Content Security Policy** (`kit.csp` in `svelte.config.js`) runs scripts only from the app's own files. Markdown renders raw HTML and content often comes from outside, so this is what stops a `<script>`, `onerror=` or `javascript:` link in a note from running with full API access. An inline script needs `nonce="%sveltekit.nonce%"`; never add `unsafe-inline` or `unsafe-eval` to `script-src`.
 
@@ -66,7 +67,7 @@ Each area has its own CLAUDE.md with the specifics; read the one for the code yo
 | `scripts/setup/CLAUDE.md` | the Claude plugin, setup, versions |
 | `desktop/CLAUDE.md` | the desktop app |
 | `scripts/release/CLAUDE.md` | CI, builds, signing, publishing |
-| `scripts/backup/CLAUDE.md` | snapshots and restore |
+| `scripts/backup/CLAUDE.md` | snapshots, restore and cloud backups |
 | `prisma/CLAUDE.md` | schema conventions and migrations |
 | `tests/CLAUDE.md` | unit and integration tests |
 
