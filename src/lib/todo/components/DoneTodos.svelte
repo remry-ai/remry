@@ -1,5 +1,6 @@
 <script lang="ts">
   import StatusDot from './StatusDot.svelte';
+  import EditTodoButton from './EditTodoButton.svelte';
   import EmptyState from '$lib/ui/EmptyState.svelte';
   import { formatTodoDate, isClosedTodo, type TodoStatus } from '../utils';
 
@@ -30,12 +31,13 @@
     {#each closedTodos as todo (todo.id)}
       <li class="list-row todo-row">
         <StatusDot status={todo.status} />
-        <button type="button" class="grow wrap todo-title" onclick={() => onEditTodo(todo.id)}>{todo.title}</button>
+        <span class="grow wrap todo-title">{todo.title}</span>
         {#if todo.status === 'CANCELLED'}
           <span class="meta">Cancelled</span>
         {:else if todo.completedAt}
           <span class="meta">{formatTodoDate(todo.completedAt)}</span>
         {/if}
+        <span class="row-actions"><EditTodoButton title={todo.title} onclick={() => onEditTodo(todo.id)} /></span>
       </li>
     {/each}
   </ul>
@@ -50,6 +52,5 @@
     font-size: var(--fs-md);
     color: var(--text-3);
     text-decoration: line-through;
-    &:hover { color: var(--accent); }
   }
 </style>

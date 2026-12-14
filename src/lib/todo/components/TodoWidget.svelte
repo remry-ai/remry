@@ -3,6 +3,7 @@
   import { invalidateAll } from '$app/navigation';
   import { trpc } from '$shared/trpc/client';
   import StatusDot from './StatusDot.svelte';
+  import EditTodoButton from './EditTodoButton.svelte';
   import PriorityBadge from './PriorityBadge.svelte';
   import { nextStatus, describeDueDate, formatDueDateFull, isClosedTodo, type TodoStatus } from '../utils';
   import { openPopup } from '$lib/ui/popup-url';
@@ -71,7 +72,7 @@
               <StatusDot status={todo.status} clickable onclick={() => handleStatusChange(todo.id, nextStatus(todo.status))} />
             </span>
             <div class="grow todo-main">
-              <button type="button" class="wrap todo-title" onclick={() => openEdit(todo.id)}>{todo.title}</button>
+              <span class="wrap todo-title">{todo.title}</span>
               {#if due && todo.targetDate}
                 <span class="due" class:overdue={due.overdue} title="Due {formatDueDateFull(todo.targetDate)}">{due.label}</span>
               {/if}
@@ -79,6 +80,7 @@
             {#if todo.priority > 0}
               <span class="first-line"><PriorityBadge priority={todo.priority} /></span>
             {/if}
+            <span class="first-line row-actions"><EditTodoButton title={todo.title} onclick={() => openEdit(todo.id)} /></span>
           </li>
         {/each}
       </ul>
@@ -114,6 +116,5 @@
   .todo-title {
     text-align: left;
     font-size: var(--fs-md);
-    &:hover { color: var(--accent); }
   }
 </style>

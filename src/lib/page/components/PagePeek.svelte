@@ -12,6 +12,7 @@
   import EmptyState from '$lib/ui/EmptyState.svelte';
   import StatusDot from '$lib/todo/components/StatusDot.svelte';
   import PriorityBadge from '$lib/todo/components/PriorityBadge.svelte';
+  import EditTodoButton from '$lib/todo/components/EditTodoButton.svelte';
   import type { TodoStatus } from '$lib/todo/utils';
   import BodyPreview from '$lib/doc/BodyPreview.svelte';
   import type { PageDetail } from '$shared/types/pages';
@@ -129,8 +130,9 @@
           {#each peeked.todos as todo (todo.id)}
             <li class="list-row">
               <StatusDot status={todo.status} />
-              <button type="button" class="btn link grow truncate row-link" onclick={() => openPopup('todo', { todo: todo.id })}>{todo.title}</button>
+              <span class="grow truncate">{todo.title}</span>
               <PriorityBadge priority={todo.priority} />
+              <span class="row-actions"><EditTodoButton title={todo.title} onclick={() => openPopup('todo', { todo: todo.id })} /></span>
             </li>
           {/each}
         </ul>

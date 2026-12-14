@@ -4,6 +4,7 @@
   import { trpc } from '$shared/trpc/client';
   import StatusDot from '$lib/todo/components/StatusDot.svelte';
   import PriorityBadge from '$lib/todo/components/PriorityBadge.svelte';
+  import EditTodoButton from '$lib/todo/components/EditTodoButton.svelte';
   import PageHeader from '$lib/ui/PageHeader.svelte';
   import EmptyState from '$lib/ui/EmptyState.svelte';
   import { openPopup } from '$lib/ui/popup-url';
@@ -110,10 +111,11 @@
           {#each group.todos as todo (todo.id)}
             <li class="list-row">
               <StatusDot status={todo.status} clickable onclick={() => handleStatusChange(todo.id, nextStatus(todo.status))} />
-              <button type="button" class="grow truncate todo-title" onclick={() => openEdit(todo.id)}>{todo.title}</button>
+              <span class="grow truncate todo-title">{todo.title}</span>
               <PriorityBadge priority={todo.priority} />
               {#if todo.targetDate}<span class="meta">due {formatTodoDate(todo.targetDate)}</span>{/if}
               <span class="meta" title="Created">created {formatTodoDate(todo.createdAt)}</span>
+              <span class="row-actions"><EditTodoButton title={todo.title} onclick={() => openEdit(todo.id)} /></span>
             </li>
           {/each}
         </ul>
@@ -130,9 +132,10 @@
         {#each completedTodos as todo (todo.id)}
           <li class="list-row done">
             <StatusDot status={todo.status} />
-            <button type="button" class="grow truncate todo-title" onclick={() => openEdit(todo.id)}>{todo.title}</button>
+            <span class="grow truncate todo-title">{todo.title}</span>
             <a href={entityPath(todo.entityType, todo.entityId)} class="meta entity-link">{todo.entityLabel ?? todo.entityId}</a>
             <span class="meta">{formatTodoDate(todo.completedAt)}</span>
+            <span class="row-actions"><EditTodoButton title={todo.title} onclick={() => openEdit(todo.id)} /></span>
           </li>
         {/each}
       </ul>
@@ -152,10 +155,6 @@
     gap: var(--sp-2);
     margin: 0;
     font-size: var(--fs-base);
-  }
-  .todo-title {
-    text-align: left;
-    &:hover { color: var(--accent); }
   }
   .done .todo-title { color: var(--text-3); text-decoration: line-through; }
   .entity-link:hover { color: var(--text); text-decoration: none; }

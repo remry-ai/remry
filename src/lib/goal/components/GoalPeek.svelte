@@ -16,6 +16,7 @@
   import StatusBadge from '$lib/project/components/StatusBadge.svelte';
   import StatusDot from '$lib/todo/components/StatusDot.svelte';
   import PriorityBadge from '$lib/todo/components/PriorityBadge.svelte';
+  import EditTodoButton from '$lib/todo/components/EditTodoButton.svelte';
   import type { TodoStatus } from '$lib/todo/utils';
   import { GOAL_STATUS_LABELS, GOAL_TIME_FLAGS, formatGoalValue, goalStatusBadgeClass, goalTimeFlag, progressTone } from '$lib/goal/utils';
   import { localDay, periodSpan } from '$shared/utils/period';
@@ -185,8 +186,9 @@
           {#each peeked.todos as todo (todo.id)}
             <li class="list-row">
               <StatusDot status={todo.status} />
-              <button type="button" class="btn link grow truncate todo-title" onclick={() => openPopup('todo', { todo: todo.id })}>{todo.title}</button>
+              <span class="grow truncate">{todo.title}</span>
               <PriorityBadge priority={todo.priority} />
+              <span class="row-actions"><EditTodoButton title={todo.title} onclick={() => openPopup('todo', { todo: todo.id })} /></span>
             </li>
           {/each}
         </ul>
@@ -218,5 +220,4 @@
   .description { margin-top: var(--sp-3); color: var(--text-2); }
   .check-in { flex-direction: column; align-items: stretch; gap: var(--sp-1); height: auto; padding-block: var(--sp-2); }
   .check-in-line { display: flex; align-items: center; gap: var(--sp-2); }
-  .todo-title { justify-content: flex-start; text-align: left; }
 </style>

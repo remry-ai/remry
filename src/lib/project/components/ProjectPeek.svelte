@@ -13,6 +13,7 @@
   import GoalRows from '$lib/goal/components/GoalRows.svelte';
   import StatusDot from '$lib/todo/components/StatusDot.svelte';
   import PriorityBadge from '$lib/todo/components/PriorityBadge.svelte';
+  import EditTodoButton from '$lib/todo/components/EditTodoButton.svelte';
   import type { TodoStatus } from '$lib/todo/utils';
   import StatusBadge from '$lib/project/components/StatusBadge.svelte';
   import { docPath } from '$shared/utils/entity';
@@ -153,8 +154,9 @@
           {#each peeked.todos as todo (todo.id)}
             <li class="list-row">
               <StatusDot status={todo.status} />
-              <button type="button" class="btn link grow truncate todo-title" onclick={() => openPopup('todo', { todo: todo.id })}>{todo.title}</button>
+              <span class="grow truncate">{todo.title}</span>
               <PriorityBadge priority={todo.priority} />
+              <span class="row-actions"><EditTodoButton title={todo.title} onclick={() => openPopup('todo', { todo: todo.id })} /></span>
             </li>
           {/each}
         </ul>
@@ -182,5 +184,4 @@
 
 <style lang="scss">
   .description { margin-top: var(--sp-3); color: var(--text-2); }
-  .todo-title { justify-content: flex-start; text-align: left; }
 </style>

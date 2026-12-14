@@ -1,5 +1,4 @@
-// NotesList: a click on a note's text opens it for editing, as its pencil does, while a link in
-// it keeps its own click.
+// NotesList: only a note's pencil opens it for editing; a click on its text or its date never does.
 
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { flushSync, mount, unmount } from 'svelte';
@@ -23,25 +22,29 @@ describe('NotesList', () => {
     return target;
   };
 
-  it('opens a note for editing from a click on its text', () => {
+  it('opens a note for editing from its pencil', () => {
     const onEdit = vi.fn();
     const target = render(onEdit);
-    (target.querySelector('.note-body p') as HTMLElement).click();
+    (target.querySelector('button[aria-label="Edit note"]') as HTMLButtonElement).click();
     expect(onEdit).toHaveBeenCalledWith(expect.objectContaining({ id: 'n1' }));
   });
 
-  it('leaves a click on a link in the note to the link', () => {
+  it('does not open a note from a click on its text', () => {
     const onEdit = vi.fn();
     const target = render(onEdit);
-    const link = target.querySelector('.note-body a') as HTMLAnchorElement;
-    link.addEventListener('click', (e) => e.preventDefault());
-    link.click();
+    (target.querySelector('.note-body p') as HTMLElement).click();
     expect(onEdit).not.toHaveBeenCalled();
   });
 
-  it('is plain text without onEdit', () => {
+  it('shows the date as text, not a button', () => {
+    const onEdit = vi.fn();
+    const target = render(onEdit);
+    const buttons = [...target.querySelectorAll('.note-header button')];
+    expect(buttons.map((b) => b.getAttribute('aria-label'))).toEqual(['Edit note']);
+  });
+
+  it('has no pencil without onEdit', () => {
     const target = render();
-    expect(target.querySelector('.note-body')!.classList.contains('editable')).toBe(false);
-    expect(target.querySelector('.note-body')!.getAttribute('title')).toBeNull();
+    expect(target.querySelector('button[aria-label="Edit note"]')).toBeNull();
   });
 });
