@@ -487,6 +487,10 @@
 
   // ----- Edit popup -----
   const openEdit = () => { openPopup(editPopupId); };
+  // The name split before its last word, which the edit button stays beside.
+  const nameSplit = $derived(entityName.lastIndexOf(' ') + 1);
+  const nameHead = $derived(entityName.slice(0, nameSplit));
+  const nameTail = $derived(entityName.slice(nameSplit));
   const overviewCtx: OverviewCtx = {
     openEdit,
     openNewNote: () => openNewNote(),
@@ -567,11 +571,10 @@
       </nav>
       <!-- The name, then the boxed pencil that opens the edit popup (title, details, delete,
            archive), then what the page adds after it (a status, a subtitle). -->
+      <!-- The pencil sits in the name's text, kept on one line with its last word, so a long name
+           that wraps never leaves it alone on a line of its own. -->
       <div class="asset-header-row">
-        <span class="asset-h-name">{entityName}</span>
-        {#if !isArchived}
-          <button type="button" class="btn icon sm edit-btn" onclick={openEdit} aria-label="Edit {entityName}" title={editPopupTitle}><EditBoxIcon /></button>
-        {/if}
+        <span class="asset-h-name">{nameHead}<span class="name-tail">{nameTail}{#if !isArchived}<button type="button" class="btn icon sm edit-btn" onclick={openEdit} aria-label="Edit {entityName}" title={editPopupTitle}><EditBoxIcon /></button>{/if}</span></span>
         {#if renderAssetHeader}{@render renderAssetHeader()}{/if}
       </div>
       {#if isArchived && archivedAt}
@@ -744,8 +747,9 @@
     gap: var(--sp-2);
     min-width: 0;
     .asset-h-name { min-width: 0; font-size: var(--fs-lg); font-weight: 600; letter-spacing: -0.01em; }
+    .name-tail { white-space: nowrap; }
     :global(.asset-h-meta) { font-size: var(--fs-md); color: var(--text-2); }
-    .edit-btn { opacity: 0; transition: opacity var(--ease); }
+    .edit-btn { opacity: 0; transition: opacity var(--ease); margin-inline-start: var(--sp-2); vertical-align: middle; }
     &:hover .edit-btn, .edit-btn:focus-visible { opacity: 1; }
     // A touch screen has no hover.
     @media (hover: none) { .edit-btn { opacity: 1; } }
