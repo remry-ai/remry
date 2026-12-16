@@ -4,9 +4,8 @@
 
 # Remry
 
-**See and manage your AI memory.** Tell Claude who moved teams, what came up in a 1:1, where a
-goal stands. It files each one under the right person, project or goal, on your own computer, and
-looks it up when you ask.
+**AI memory you can browse and manage.** Information moves faster than ever, and it's hard to keep
+up. Remry files what you tell Claude under the right person, project or goal, on your own computer.
 
 Remry is browsable, structured memory for Claude, kept in a local notebook it writes to over MCP.
 It's ready to use: no templates, no plugins.
