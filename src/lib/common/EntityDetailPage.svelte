@@ -1,6 +1,6 @@
 <script lang="ts">
   import Menu from '$lib/ui/Menu.svelte';
-  import { planBreadcrumb } from '$lib/common/breadcrumb';
+  import { planEntityBreadcrumb } from '$lib/common/breadcrumb';
   import EntityPeek from '$lib/common/EntityPeek.svelte';
   import type { Snippet } from 'svelte';
   import { onDestroy, setContext } from 'svelte';
@@ -169,8 +169,6 @@
     renderEditForm,
   }: Props = $props();
 
-  // A long trail folds its middle into a dropdown (lib/common/breadcrumb.ts).
-  const crumbs = $derived(planBreadcrumb({ label: breadcrumbLabel, href: breadcrumbHref }, breadcrumbTrail, entityName));
 
   const editPopupId = $derived(`edit-${entityType.toLowerCase()}`);
 
@@ -185,6 +183,30 @@
 
   const docParam = $derived(page.url.searchParams.get(DOC_PARAM));
   const activeDoc = $derived(docParam ? docs.find((d) => d.id === docParam) ?? null : null);
+
+  // The breadcrumb: with a doc open, it ends in the doc, after the entity as a link back to its
+  // page. A long trail folds its middle into a dropdown (lib/common/breadcrumb.ts).
+  const entityHref = $derived.by(() => {
+    const url = new URL(page.url);
+    url.searchParams.delete(DOC_PARAM);
+    return `${url.pathname}${url.search}`;
+  });
+  const crumbs = $derived(
+    planEntityBreadcrumb(
+      { label: breadcrumbLabel, href: breadcrumbHref },
+      breadcrumbTrail,
+      { label: entityName, href: entityHref },
+      activeDoc?.title ?? null,
+    ),
+  );
+  // The entity's crumb closes the doc as × does (a new, untouched doc is deleted); a modified
+  // click still opens the page in a new tab.
+  const handleCrumbClick = (e: MouseEvent, href: string): void => {
+    if (!activeDoc || href !== entityHref) return;
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+    e.preventDefault();
+    void closeDoc();
+  };
 
   // A doc that's gone (deleted, or a stale link such as an old `?doc=new`) closes.
   $effect(() => {
@@ -564,9 +586,9 @@
             </li>
           {/if}
           {#each crumbs.rest as link (link.href)}
-            <li><a href={link.href} title={link.label}>{link.label}</a></li>
+            <li><a href={link.href} title={link.label} onclick={(e) => handleCrumbClick(e, link.href)}>{link.label}</a></li>
           {/each}
-          <li><span title={entityName}>{entityName}</span></li>
+          <li><span title={crumbs.current} aria-current="page">{crumbs.current}</span></li>
         </ul>
       </nav>
       <!-- The name, then the boxed pencil that opens the edit popup (title, details, delete,
