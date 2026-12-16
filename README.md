@@ -18,24 +18,24 @@ It's ready to use: no templates to build.
 
 ![A tour: telling Claude about a new hire, a note and a todo on her page, a blocked project, the projects timeline and a peek, a goal check-in, a wiki page, and a doc with charts](docs/images/demo.gif)
 
-## Your version, not the team's
+## Why I built it
 
-Which team owns what, and why you chose that vendor. Your team's tools don't hold your version of
-it. Remry does.
+I took on four new teams and was drowning in information. Who owned what, why we'd picked that
+vendor. None of the tools I tried worked for me, so I built one.
 
 ## How it works
 
-**You talk, Claude files.** Say "Dana moved from Platform to Payments" and Claude makes the change.
-No forms, and the app doesn't need to be open.
+**Just tell Claude.** Say "Dana moved from Platform to Payments" and Claude updates her page. No
+more forms to fill out, and the app doesn't need to be open.
 
-**It doesn't forget.** It keeps what you said, word for word, and Claude looks it up when you ask.
+**Find it months later.** Ask "what do I know about Dana?" and you get your own notes back, in your
+own words.
 
-**It keeps the shape of things.** People have managers, projects have owners, goals have dated
-check-ins. So "what depends on the payments API?" gets the same answer every time.
+**Everything's linked.** People have managers, projects have owners and goals have check-ins, so
+Claude can work out what depends on the payments API.
 
-**Your notebook stays on your computer.** It lives in a folder on your Mac or PC, with no accounts
-and no cloud sync. Claude reads what it needs to answer you, and that goes to Anthropic like the
-rest of your chat.
+**Your notebook stays on your computer.** It lives in a folder on your Mac or PC. When Claude reads
+something to answer you, that goes to Anthropic like the rest of your chat.
 
 ## What using it looks like
 
@@ -52,8 +52,7 @@ Claude adds Dana, sets her lead and team. For a reorg, edit the org chart by han
 > **You:** Note that Dana wants to lead the migration. She'd change the on-call rotation first.
 > Remind me to book a 1:1.
 
-Both land in the panel beside Dana's page: the note dated, in your words, and the todo above it.
-Months later, "what do I know about Dana?" returns her notes, todos and docs.
+You'll see both beside Dana's page: your note with its date, and the todo above it.
 
 ![Dana's page: her title, lead and groups, with the todo "Book 1:1 with Dana" and a dated note in the right panel](docs/images/person.png)
 
@@ -69,8 +68,8 @@ the side panel without leaving the list.
 
 > **You:** Platform's H2 goal is p95 latency under 200ms, from 480. We're at 310 now.
 
-Each check-in adds to the history instead of overwriting it. `2026-H2` means July to December, so
-the chart shows the pace you need, and a goal that trails it is flagged "Behind pace".
+Every check-in is kept, so you can see how the goal got here. `2026-H2` means July to December, so
+the chart shows the pace you need. If it's falling behind, it's marked "Behind pace".
 
 ![The goal page: progress against the target and the period, a chart of check-ins against the pace, and the check-in history](docs/images/goal.png)
 
@@ -161,8 +160,8 @@ attached to it, so Claude offers to archive first.
 
 ## How is this different from…
 
-**…your assistant's own memory?** It decides what to keep and summarises it. Remry keeps what you
-said, where you can see it.
+**…your assistant's own memory?** It decides what's worth keeping and summarizes it. Remry keeps
+your actual notes, and you can open them up and read them.
 
 **…a memory server, like Basic Memory?** Those give Claude a general-purpose store of linked notes.
 Remry comes with org charts, project status and goal check-ins built in, so it can answer "which
@@ -180,9 +179,8 @@ and links back to them.
 - **No accounts.** Nothing to sign up for or log in to.
 - **No AI keys.** Claude works on it from outside. The AI features in the app (Chat, `/ask`,
   Sync now) run your own Claude Code, Copilot or IBM Bob on your computer; the app holds no keys.
-  What Claude reads goes to Anthropic, like the rest of your chat. With another assistant, it goes
-  to that assistant's provider.
-- **Few requests, all listed.** Remry has no analytics and sends nothing about you. The desktop app
+  Whatever your assistant reads goes to its provider.
+- **What goes over the network.** Remry has no analytics and sends nothing about you. The desktop app
   checks GitHub for updates, which you can turn off. A note that links to an image on the web loads
   that image. The rest happen only when you ask for them, such as sharing a drawing or using the AI
   features. [docs/security.md](docs/security.md#outbound-network) lists every one.
@@ -232,10 +230,10 @@ Remry is free. **Remry Pro** is a yearly license that adds:
 
 - **AI assist in the app:** the Chat tab, `/ask` in the finder, and Convert with Claude, all run
   by your own Claude Code (or Copilot, or IBM Bob).
-- **Sync docs:** briefs and pages kept in step with their sources (Notion, Linear, files), and
-  **Sync now** to rewrite one with a click.
+- **Sync docs:** briefs and pages you can refresh from their sources (Notion, Linear, files) in
+  one click, with **Sync now**.
 - **Unlimited drawings:** each notebook has 3 free; Pro removes the limit.
-- **Branding:** your organisation's colours and icon, on screen and in PDFs.
+- **Branding:** your organization's colours and icon, on screen and in PDFs.
 - **Other devices:** open Remry on your phone or another computer over Tailscale.
 
 Full-text search, spreadsheets, PDF export and everything else you do through Claude stay free.
@@ -257,10 +255,11 @@ menu (the chevron beside the notebook name) and paste the key, or ask Claude to.
 
 ## Status
 
-Remry is made by one person, [jweatherby.dev](https://jweatherby.dev). The code is public, and it
-changes often.
+I'm [Jamie](https://jweatherby.dev), and I make Remry. I manage engineering teams in Toronto, and I
+run my work and home life out of it. The code is public, and it changes often.
 
-The desktop app runs on Apple silicon Macs and Windows (x64), and both are code-signed. To open
+The desktop app runs on Apple silicon Macs and Windows (x64), and both are code-signed: the Mac app
+is notarized by Apple, and the Windows installer is signed by me, James Weatherby. To open
 your notebook from your phone or another computer, turn on Tailscale sharing; see
 [Opening it from another device](#opening-it-from-another-device).
 
