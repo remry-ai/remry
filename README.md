@@ -238,8 +238,8 @@ Remry is free. **Remry Pro** is a yearly license that adds:
 
 Full-text search, spreadsheets, PDF export and everything else you do through Claude stay free.
 
-It costs **$40 USD a year** ($50 CAD). That's the founding price, locked in while you renew; it goes
-to $60 USD / $80 CAD later. **[Buy Remry Pro →](https://buy.stripe.com/bJefZg54rbNLa0H1sb0Jq01)**
+It costs **$50 CAD a year** ($40 USD). That's the founding price, locked in while you renew; it goes
+to $80 CAD / $60 USD later. **[Buy Remry Pro →](https://buy.stripe.com/bJefZg54rbNLa0H1sb0Jq01)**
 
 Stripe runs the checkout, sales tax and receipts. Your license key is shown after you pay and
 emailed to you; each renewal emails a new one. To activate it, choose **License** from the notebook
