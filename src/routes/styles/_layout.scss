@@ -32,6 +32,8 @@
   &.hover { transition: border-color var(--ease), box-shadow var(--ease); }
   &.hover:hover { border-color: var(--border-strong); box-shadow: var(--shadow-1); }
   &.compact { padding: var(--sp-3); }
+  // Lifted off the page: the doc open in an entity page's centre pane, which has the pane.
+  &.raised { box-shadow: var(--shadow-2); }
 }
 
 .section { margin-top: var(--sp-6); }

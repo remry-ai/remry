@@ -53,9 +53,11 @@
     readonly readOnly?: boolean;
     /** An entity's sync doc: its tag reads "Sync" (DocTitle's `sync`). */
     readonly sync?: boolean;
+    /** Lifted off the page with a shadow (`.card.raised`): the doc open in an entity page's centre pane. */
+    readonly raised?: boolean;
   }
 
-  const { title, content, hasSourceFile, converting = false, convertNotice = null, onSave, onSaveTitle, onConvert, onUploadImage, onResolveImages, onClose, sources, exportHref, chartBranding = null, autoEditTitle = false, onEdit, startIn, showTitle = true, readOnly = false, sync = false }: Props = $props();
+  const { title, content, hasSourceFile, converting = false, convertNotice = null, onSave, onSaveTitle, onConvert, onUploadImage, onResolveImages, onClose, sources, exportHref, chartBranding = null, autoEditTitle = false, onEdit, startIn, showTitle = true, readOnly = false, sync = false, raised = false }: Props = $props();
 
   const pendingImages = new Map<string, File>();
   // blob: addresses already in the content as loaded: saved by an earlier tab, so their
@@ -199,7 +201,7 @@
 </script>
 
 
-<section class="card doc-card">
+<section class="card doc-card" class:raised>
   {#if showTitle}
     <DocTitle {title} bodyType="doc" {sync} {onSaveTitle} {onEdit} autoEdit={autoEditTitle} onPaste={handleTitlePaste}>
       {#snippet after()}

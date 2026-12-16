@@ -644,6 +644,7 @@
     {#if activeDoc && isStructuredBody(activeBodyType)}
       {#key activeDoc.id}
       <DocBodyCard
+        raised
         title={activeDoc.title}
         bodyType={activeBodyType}
         autoEditTitle={activeDoc.id === newDocId}
@@ -664,6 +665,7 @@
       <!-- Keyed, so each doc opens on its own first tab (Preview) rather than the last one's. -->
       {#key activeDoc.id}
       <DocEditor
+        raised
         title={activeDoc.title}
         content={activeDoc.content}
         readOnly={activeDoc.isSync}

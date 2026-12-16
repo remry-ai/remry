@@ -34,9 +34,11 @@
     readonly autoEditTitle?: boolean;
     /** Opens the doc's edit popup (title, Delete). */
     readonly onEdit?: () => void;
+    /** Lifted off the page with a shadow (`.card.raised`), as `DocEditor`'s. */
+    readonly raised?: boolean;
   }
 
-  const { title, bodyType, content, editable, onSave, onSaveTitle, onClose, onDrawingClosed, onShare, onImportLink, exportHref, sources, autoEditTitle = false, onEdit }: Props = $props();
+  const { title, bodyType, content, editable, onSave, onSaveTitle, onClose, onDrawingClosed, onShare, onImportLink, exportHref, sources, autoEditTitle = false, onEdit, raised = false }: Props = $props();
 
   let drawingOpen = $state(false);
 
@@ -53,7 +55,7 @@
   };
 </script>
 
-<section class="card doc-card">
+<section class="card doc-card" class:raised>
   <DocTitle {title} {bodyType} onSaveTitle={editable ? onSaveTitle : undefined} onEdit={editable ? onEdit : undefined} autoEdit={autoEditTitle} />
   {#if sources}<div class="doc-sources">{@render sources()}</div>{/if}
   <div>
