@@ -4,11 +4,11 @@
 
 # Remry
 
-**AI memory you can browse and manage.** Information moves faster than ever, and it's hard to keep
-up. Remry files what you tell Claude under the right person, project or goal, on your own computer.
+**AI memory you can browse and manage.** You carry a lot in your head: who reports to whom, where
+each goal stands, what you promised after the last 1:1. Remry files what you tell Claude under the right person, project or goal, on your own computer.
 
 Remry is browsable, structured memory for Claude, kept in a local notebook it writes to over MCP.
-It's ready to use: no templates, no plugins.
+It's ready to use: no templates to build.
 
 > **Get it:** [Mac (Apple silicon)](https://github.com/remry-ai/remry/releases/latest/download/Remry-macos-arm64.dmg) ·
 > [Windows](https://github.com/remry-ai/remry/releases/latest/download/Remry-windows-x64-setup.exe),
@@ -18,10 +18,10 @@ It's ready to use: no templates, no plugins.
 
 ![A tour: telling Claude about a new hire, a note and a todo on her page, a blocked project, the projects timeline and a peek, a goal check-in, a wiki page, and a doc with charts](docs/images/demo.gif)
 
-## You carry a lot in your head
+## Your version, not the team's
 
-Who reports to whom, which team owns what, where each goal stands, why you chose that vendor, what
-you promised after the last 1:1. Your team's tools don't hold your version of it. Remry does.
+Which team owns what, and why you chose that vendor. Your team's tools don't hold your version of
+it. Remry does.
 
 ## How it works
 
@@ -33,9 +33,9 @@ No forms, and the app doesn't need to be open.
 **It keeps the shape of things.** People have managers, projects have owners, goals have dated
 check-ins. So "what depends on the payments API?" gets the same answer every time.
 
-**Nothing leaves your computer.** Your notebooks live in a folder on your Mac or PC. No accounts, no
-keys, no cloud. Claude works on it from outside, and the AI features in the app run your own
-Claude Code.
+**Your notebook stays on your computer.** It lives in a folder on your Mac or PC, with no accounts
+and no cloud sync. Claude reads what it needs to answer you, and that goes to Anthropic like the
+rest of your chat.
 
 ## What using it looks like
 
@@ -164,12 +164,12 @@ attached to it, so Claude offers to archive first.
 **…your assistant's own memory?** It decides what to keep and summarises it. Remry keeps what you
 said, where you can see it.
 
-**…a memory server, like Basic Memory?** Those store free text. Remry knows what a person, project
-and goal are, so it can answer "which goals are behind pace?" instead of searching for the word
-"goal".
+**…a memory server, like Basic Memory?** Those give Claude a general-purpose store of linked notes.
+Remry comes with org charts, project status and goal check-ins built in, so it can answer "which
+goals are behind pace?" from the data.
 
-**…Obsidian, Notion or Apple Notes with an assistant connected?** There you build the structure and
-file every page yourself. In Remry the structure is built in, and Claude does the filing.
+**…Obsidian, Notion or Apple Notes with an assistant connected?** Claude can file things there too,
+but you design the structure first and keep it tidy. In Remry the structure is built in.
 
 **…Linear, Notion or Lattice?** Those hold the team's shared version. Remry holds yours, privately,
 and links back to them.
@@ -179,10 +179,13 @@ and links back to them.
 - **Local only.** Notebooks are files on your computer, with hourly backups. No cloud sync.
 - **No accounts.** Nothing to sign up for or log in to.
 - **No AI keys.** Claude works on it from outside. The AI features in the app (Chat, `/ask`,
-  Sync now) run your own Claude Code, or Copilot, on your computer; the app holds no keys.
-- **Almost no requests.** The desktop app checks GitHub for updates and sends nothing about you.
-  The only other one is a drawing you choose to share as an Excalidraw link, encrypted on your
-  computer so Excalidraw can't read it.
+  Sync now) run your own Claude Code, Copilot or IBM Bob on your computer; the app holds no keys.
+  What Claude reads goes to Anthropic, like the rest of your chat. With another assistant, it goes
+  to that assistant's provider.
+- **Few requests, all listed.** Remry has no analytics and sends nothing about you. The desktop app
+  checks GitHub for updates, which you can turn off. A note that links to an image on the web loads
+  that image. The rest happen only when you ask for them, such as sharing a drawing or using the AI
+  features. [docs/security.md](docs/security.md#outbound-network) lists every one.
 - **Offline license key.** A Pro key is checked on your computer. No license server.
 
 ## Getting started
@@ -191,8 +194,9 @@ and links back to them.
    or [Windows](https://github.com/remry-ai/remry/releases/latest/download/Remry-windows-x64-setup.exe)
    ([all releases](https://github.com/remry-ai/remry/releases)). It brings everything it needs and
    updates itself.
-2. **Connect Claude.** Add the Remry plugin in Cowork's Customize panel, or use the app's Claude
-   menu. [docs/INSTALL.md](docs/INSTALL.md) has every route, Claude Code included.
+2. **Connect Claude.** On a Mac, add the Remry plugin in Cowork's Customize panel. On Windows, use
+   the app's **Connect** menu. It works on a Mac too, but gives Claude the tools without the skill.
+   [docs/INSTALL.md](docs/INSTALL.md) has every route, Claude Code included.
 3. **Tell Claude about your team.** Then open Remry and look.
 
 More: [docs/CLI.md](docs/CLI.md) covers the `remry` command and the tools Claude uses;
@@ -227,7 +231,7 @@ is open. Copies stay on this disk; Time Machine covers them against losing the d
 Remry is free. **Remry Pro** is a yearly license that adds:
 
 - **AI assist in the app:** the Chat tab, `/ask` in the finder, and Convert with Claude, all run
-  by your own Claude Code (or Copilot).
+  by your own Claude Code (or Copilot, or IBM Bob).
 - **Sync docs:** briefs and pages kept in step with their sources (Notion, Linear, files), and
   **Sync now** to rewrite one with a click.
 - **Unlimited drawings:** each notebook has 3 free; Pro removes the limit.
@@ -244,7 +248,8 @@ emailed to you; each renewal emails a new one. To activate it, choose **License*
 menu (the chevron beside the notebook name) and paste the key, or ask Claude to.
 
 - **When a license lapses,** those features lock. Nothing else changes and no data is lost: your
-  drawings stay editable (you just can't add a fourth), and a renewed key brings it all back.
+  drawings stay editable (you just can't add a fourth), your sync docs stay and Claude can still
+  refresh them (you just can't start one or use Sync now), and a renewed key brings it all back.
 - **The key is checked offline,** on your computer. Remry never contacts a license server.
 - **Refunds:** ask within 30 days of buying. The refunded key stops working with the next update.
 - **Lost your key?** Use the [contact form](https://jweatherby.dev/contact) with the email you
