@@ -1,13 +1,14 @@
 <p align="center">
-  <img src="docs/images/splash.png" alt="Remry: your mind palace, kept by Claude." width="400">
+  <img src="docs/images/splash.png" alt="Remry: see and manage your AI memory." width="400">
 </p>
 
 # Remry
 
-**Your mind palace, kept by Claude.** Tell Claude who moved teams, what came up in a 1:1, where a
-goal stands. Claude files it in a notebook on your own computer, and looks it up when you ask.
+**See and manage your AI memory.** Tell Claude who moved teams, what came up in a 1:1, where a
+goal stands. It files each one under the right person, project or goal, on your own computer, and
+looks it up when you ask.
 
-Remry is a local, structured notebook that Claude writes to over MCP. It's ready to use: no
+Remry is browsable, structured memory for Claude, kept in a local notebook it writes to over MCP. It's ready to use: no
 templates, no plugins.
 
 > **Get it:** [Mac (Apple silicon)](https://github.com/remry-ai/remry/releases/latest/download/Remry-macos-arm64.dmg) ·
