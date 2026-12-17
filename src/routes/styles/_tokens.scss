@@ -94,6 +94,9 @@
   --shadow-1: 0 1px 2px rgb(0 0 0 / 0.05);
   --shadow-2: 0 4px 16px rgb(0 0 0 / 0.08);
   --shadow-3: 0 12px 40px rgb(0 0 0 / 0.16);
+  // A card lifted off the page (`.card.raised`): as strong as --shadow-3 up close, but reaching under
+  // 32px, so it fits inside a scrolling column's padding (--sp-8) and isn't cut off in a line.
+  --shadow-raised: 0 6px 20px rgb(0 0 0 / 0.14);
   --focus: 0 0 0 3px color-mix(in srgb, var(--accent) 30%, transparent);
   --scrim: rgb(0 0 0 / 0.3);
 

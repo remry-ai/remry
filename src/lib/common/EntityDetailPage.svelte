@@ -754,8 +754,6 @@
     display: flex;
     flex-direction: column;
     gap: var(--sp-4);
-    // Room for an open doc's shadow (`.card.raised`): the scrolling column clips what's past its padding.
-    padding-bottom: var(--sp-6);
   }
   .center-header {
     position: sticky;

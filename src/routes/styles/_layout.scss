@@ -33,7 +33,7 @@
   &.hover:hover { border-color: var(--border-strong); box-shadow: var(--shadow-1); }
   &.compact { padding: var(--sp-3); }
   // Lifted off the page: the doc open in an entity page's centre pane, which has the pane.
-  &.raised { box-shadow: var(--shadow-3); }
+  &.raised { box-shadow: var(--shadow-raised); }
 }
 
 .section { margin-top: var(--sp-6); }
