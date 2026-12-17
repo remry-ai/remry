@@ -59,7 +59,7 @@
   <DocTitle {title} {bodyType} onSaveTitle={editable ? onSaveTitle : undefined} onEdit={editable ? onEdit : undefined} autoEdit={autoEditTitle} />
   {#if sources}<div class="doc-sources">{@render sources()}</div>{/if}
   <div>
-    <DocBar {title} {bodyType} exportHref={isEmptyBody(bodyType, content) ? undefined : exportHref} onExport={handleExport} onClose={handleClose}>
+    <DocBar {title} {bodyType} exportHref={isEmptyBody(bodyType, content) ? undefined : exportHref} onExport={handleExport} onClose={handleClose} onEdit={editable ? onEdit : undefined}>
       {#snippet actions()}
         {#if bodyType === 'sheet'}
           <SheetActions control={sheet} {editable} />

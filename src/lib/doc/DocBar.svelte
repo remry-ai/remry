@@ -2,10 +2,11 @@
   // An open doc's bar, the same for every type: its view tabs (a document's Markdown, Editor and
   // Preview; none for a spreadsheet or drawing), Export, the doc's own actions, then ×. It
   // stays in view while a long doc scrolls, and once it sticks a row above it shows the doc's
-  // tag and title, so a doc scrolled down still names itself. That row is pulled up over what's
+  // tag, title and boxed edit button, so a doc scrolled down still names itself and can be edited. That row is pulled up over what's
   // above the bar (hidden, so nothing jumps when it shows); the bar is stuck once it has moved.
   import type { Snippet } from 'svelte';
   import { BODY_LABELS, type BodyType } from '$shared/types/body-types';
+  import EditBoxIcon from '$lib/ui/EditBoxIcon.svelte';
 
   interface Props {
     readonly title: string;
@@ -20,9 +21,11 @@
     /** The doc's own buttons, before ×: a document's pencil or Save, a drawing's pencil. */
     readonly actions?: Snippet;
     readonly onClose?: () => void;
+    /** The doc's edit popup, as `DocTitle`'s boxed pencil: shown after the title once the bar sticks. */
+    readonly onEdit?: () => void;
   }
 
-  const { title, bodyType, showTitle = true, tabs, exportHref, onExport, actions, onClose }: Props = $props();
+  const { title, bodyType, showTitle = true, tabs, exportHref, onExport, actions, onClose, onEdit }: Props = $props();
 
   let sentinelEl = $state<HTMLDivElement>();
   let stickyEl = $state<HTMLDivElement>();
@@ -52,7 +55,7 @@
 <div class="doc-sentinel" bind:this={sentinelEl}></div>
 <div class="doc-sticky" class:stuck class:with-title={showTitle} bind:this={stickyEl}>
   {#if showTitle}
-    <div class="doc-sticky-title" bind:this={titleRowEl} aria-hidden={!stuck}><span class="badge selected">{BODY_LABELS[bodyType]}</span><span class="truncate">{title}</span></div>
+    <div class="doc-sticky-title" bind:this={titleRowEl} aria-hidden={!stuck}><span class="badge selected">{BODY_LABELS[bodyType]}</span><span class="truncate">{title}</span>{#if onEdit}<button type="button" class="btn icon sm" aria-label="Edit {title}" title="Edit {BODY_LABELS[bodyType].toLowerCase()}" onclick={onEdit}><EditBoxIcon /></button>{/if}</div>
   {/if}
   <div class="doc-bar">
     <div class="tabs scroll">
