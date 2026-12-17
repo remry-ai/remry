@@ -773,10 +773,8 @@
     .asset-h-name { min-width: 0; font-size: var(--fs-lg); font-weight: 600; letter-spacing: -0.01em; }
     .name-tail { white-space: nowrap; }
     :global(.asset-h-meta) { font-size: var(--fs-md); color: var(--text-2); }
-    .edit-btn { opacity: 0; transition: opacity var(--ease); margin-inline-start: var(--sp-2); vertical-align: middle; }
-    &:hover .edit-btn, .edit-btn:focus-visible { opacity: 1; }
-    // A touch screen has no hover.
-    @media (hover: none) { .edit-btn { opacity: 1; } }
+    // Always shown, never only on hover: editing the page by hand is common, and a hidden button was hard to find.
+    .edit-btn { margin-inline-start: var(--sp-2); vertical-align: middle; }
   }
   // One quiet line under the form: a secondary action, so it shouldn't compete with Save or Delete.
   .archive-row {
