@@ -1,16 +1,22 @@
 <script lang="ts">
-  // 16px icon for a link: a page for a file uploaded as a link, the tool's letter mark when
-  // linkSource knows the address, otherwise a chain. Decorative; the row names it in its title.
+  // 16px icon for a link: a page for a file uploaded as a link, the tool's logo when linkSource
+  // knows the address (source-icons.ts), its letter mark when there's no logo for it, otherwise a
+  // chain. Decorative; the row names it in its title.
   import type { LinkSource } from '$shared/utils/link-source';
+  import { sourceIconPath } from '$lib/link/source-icons';
 
   // small: 12px, for a line of small text (a doc's sources).
   const { source, small = false, file = false }: { readonly source: LinkSource | null; readonly small?: boolean; readonly file?: boolean } = $props();
+
+  const logo = $derived(source ? sourceIconPath(source.name) : null);
 </script>
 
 {#if file}
   <svg width={small ? 12 : 14} height={small ? 12 : 14} viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true">
     <path d="M4 1.5h5.5L13 5v9.5H4z" /><path d="M9.5 1.5V5H13" />
   </svg>
+{:else if logo}
+  <svg class="logo" width={small ? 12 : 14} height={small ? 12 : 14} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d={logo} /></svg>
 {:else if source}
   <span class="mark" class:wide={source.mark.length > 1} class:small aria-hidden="true">{source.mark}</span>
 {:else}
@@ -47,4 +53,6 @@
   }
 
   svg { flex: none; color: var(--text-3); }
+  // A tool's logo reads as a mark, so it's as dark as the letter marks, not the faint chain.
+  .logo { color: var(--text-2); }
 </style>

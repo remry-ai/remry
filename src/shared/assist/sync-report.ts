@@ -53,7 +53,7 @@ export const connectorReach = (assistant: string, probe: ConnectorProbe | null, 
   const absent: string[] = [];
   for (const toolName of [...new Set(missing.map((m) => m.tool.name))]) {
     const tool = missing.find((m) => m.tool.name === toolName)!.tool;
-    const server = probe?.servers.find((s) => tool.connector.test(s.name));
+    const server = probe?.servers.find((s) => tool.connector?.test(s.name) ?? false);
     if (server?.status === 'needs-auth') {
       advice.push(`${server.name} isn't signed in for ${assistant}: run claude mcp login "${server.name}" in a terminal, or /mcp in Claude Code.`);
     } else if (server && server.status !== 'connected') {

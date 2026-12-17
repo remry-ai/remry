@@ -1,14 +1,17 @@
-// Which tool a link points at: for the Links lists (the icon is a letter mark, so no logos or
-// remote favicons are needed), and for Sync now, which reads a private page only through a
-// connector for its tool. Pure.
+// Which tool a link points at: for the Links lists (the icon is the tool's logo, bundled in
+// $lib/link/source-icons.ts, or else a letter mark; nothing is fetched), and for Sync now,
+// which reads a private page only through a connector for its tool. Pure.
 
 export interface LinkSource {
   /** The tool's name, for the tooltip: "Linear". */
   readonly name: string;
   /** One or two letters drawn in the icon: "L". */
   readonly mark: string;
-  /** Matches the name of an MCP server or connector that reads it ("Notion", "claude.ai Google Drive"). */
-  readonly connector: RegExp;
+  /**
+   * Matches the name of an MCP server or connector that reads it ("Notion", "claude.ai Google Drive").
+   * Left out for a public site (YouTube), which is read as it is, so Sync now never asks for one.
+   */
+  readonly connector?: RegExp;
 }
 
 interface SourceRule {
@@ -23,18 +26,42 @@ const RULES: readonly SourceRule[] = [
   { host: /(^|\.)notion\.(so|site)$/, source: { name: 'Notion', mark: 'N', connector: /notion/i } },
   { host: /(^|\.)github\.com$/, source: { name: 'GitHub', mark: 'GH', connector: /github/i } },
   { host: /(^|\.)gitlab\.com$/, source: { name: 'GitLab', mark: 'GL', connector: /gitlab/i } },
+  { host: /(^|\.)bitbucket\.org$/, source: { name: 'Bitbucket', mark: 'B', connector: /bitbucket|atlassian/i } },
   { host: /\.atlassian\.net$/, path: /^\/wiki(\/|$)/, source: { name: 'Confluence', mark: 'C', connector: /atlassian|confluence/i } },
   { host: /\.atlassian\.net$/, source: { name: 'Jira', mark: 'J', connector: /atlassian|jira/i } },
   { host: /^docs\.google\.com$/, path: /^\/spreadsheets\//, source: { name: 'Google Sheets', mark: 'S', connector: /google|drive|sheets/i } },
   { host: /^docs\.google\.com$/, path: /^\/presentation\//, source: { name: 'Google Slides', mark: 'S', connector: /google|drive|slides/i } },
+  { host: /^docs\.google\.com$/, path: /^\/forms\//, source: { name: 'Google Forms', mark: 'F', connector: /google|drive|forms/i } },
   { host: /^docs\.google\.com$/, source: { name: 'Google Docs', mark: 'D', connector: /google|drive|docs/i } },
   { host: /^drive\.google\.com$/, source: { name: 'Google Drive', mark: 'D', connector: /google|drive/i } },
+  { host: /^mail\.google\.com$/, source: { name: 'Gmail', mark: 'M', connector: /gmail|google/i } },
+  { host: /^calendar\.google\.com$/, source: { name: 'Google Calendar', mark: 'C', connector: /calendar|google/i } },
+  { host: /^meet\.google\.com$/, source: { name: 'Google Meet', mark: 'M', connector: /meet|google/i } },
   { host: /(^|\.)figma\.com$/, source: { name: 'Figma', mark: 'F', connector: /figma/i } },
+  { host: /(^|\.)miro\.com$/, source: { name: 'Miro', mark: 'M', connector: /miro/i } },
+  { host: /(^|\.)(lucid\.app|lucidchart\.com)$/, source: { name: 'Lucid', mark: 'L', connector: /lucid/i } },
   { host: /(^|\.)slack\.com$/, source: { name: 'Slack', mark: 'S', connector: /slack/i } },
+  { host: /(^|\.)discord\.(com|gg)$/, source: { name: 'Discord', mark: 'D', connector: /discord/i } },
+  { host: /(^|\.)zoom\.(us|com)$/, source: { name: 'Zoom', mark: 'Z', connector: /zoom/i } },
+  { host: /(^|\.)loom\.com$/, source: { name: 'Loom', mark: 'L', connector: /loom/i } },
   { host: /(^|\.)asana\.com$/, source: { name: 'Asana', mark: 'A', connector: /asana/i } },
   { host: /(^|\.)trello\.com$/, source: { name: 'Trello', mark: 'T', connector: /trello/i } },
-  { host: /(^|\.)airtable\.com$/, source: { name: 'Airtable', mark: 'A', connector: /airtable/i } }
+  { host: /(^|\.)clickup\.com$/, source: { name: 'ClickUp', mark: 'CU', connector: /clickup/i } },
+  { host: /(^|\.)airtable\.com$/, source: { name: 'Airtable', mark: 'A', connector: /airtable/i } },
+  { host: /(^|\.)coda\.io$/, source: { name: 'Coda', mark: 'C', connector: /coda/i } },
+  { host: /(^|\.)dropbox\.com$/, source: { name: 'Dropbox', mark: 'D', connector: /dropbox/i } },
+  { host: /(^|\.)box\.com$/, source: { name: 'Box', mark: 'B', connector: /\bbox\b/i } },
+  { host: /(^|\.)hubspot\.com$/, source: { name: 'HubSpot', mark: 'H', connector: /hubspot/i } },
+  { host: /(^|\.)zendesk\.com$/, source: { name: 'Zendesk', mark: 'Z', connector: /zendesk/i } },
+  { host: /(^|\.)intercom\.(com|io)$/, source: { name: 'Intercom', mark: 'I', connector: /intercom/i } },
+  { host: /(^|\.)sentry\.io$/, source: { name: 'Sentry', mark: 'S', connector: /sentry/i } },
+  { host: /(^|\.)datadoghq\.(com|eu)$/, source: { name: 'Datadog', mark: 'DD', connector: /datadog/i } },
+  { host: /(^|\.)pagerduty\.com$/, source: { name: 'PagerDuty', mark: 'PD', connector: /pagerduty/i } },
+  { host: /(^|\.)(youtube\.com|youtu\.be)$/, source: { name: 'YouTube', mark: 'Y' } }
 ];
+
+/** Every tool `linkSource` knows, once each, in the order it matches them. */
+export const LINK_SOURCES: readonly LinkSource[] = [...new Set(RULES.map((r) => r.source))];
 
 const parse = (url: string): URL | null => {
   try {
@@ -76,10 +103,11 @@ export const linkLabel = (title: string | null, url: string, source: LinkSource 
 /**
  * The tool a link belongs to when none of `servers` (the assistant's connected MCP servers)
  * can read it, so a private page there can only be fetched as a public one; null when one can,
- * or when it isn't a known tool (any page is fetched as it is).
+ * or when it isn't a known tool or is a public site with no connector (fetched as it is).
  */
 export const missingConnector = (url: string, servers: readonly string[]): LinkSource | null => {
   const source = linkSource(url);
-  if (!source) return null;
-  return servers.some((name) => source.connector.test(name)) ? null : source;
+  const connector = source?.connector;
+  if (!source || !connector) return null;
+  return servers.some((name) => connector.test(name)) ? null : source;
 };
