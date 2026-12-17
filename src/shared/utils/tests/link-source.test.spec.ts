@@ -28,6 +28,20 @@ describe('linkSource', () => {
     expect(linkSource('https://youtu.be/abc')?.name).toBe('YouTube');
   });
 
+  it('recognises the Microsoft apps, and a SharePoint file by its kind', () => {
+    expect(linkSource('https://teams.microsoft.com/l/channel/x')?.name).toBe('Microsoft Teams');
+    expect(linkSource('https://outlook.office.com/mail/inbox')?.name).toBe('Outlook');
+    expect(linkSource('https://acme.sharepoint.com/:w:/r/sites/eng/Plan.docx')?.name).toBe('Word');
+    expect(linkSource('https://acme.sharepoint.com/:x:/r/sites/eng/Budget')?.name).toBe('Excel');
+    expect(linkSource('https://acme.sharepoint.com/sites/eng/Shared%20Documents/Deck.pptx')?.name).toBe('PowerPoint');
+    expect(linkSource('https://acme-my.sharepoint.com/personal/sam/Documents')?.name).toBe('OneDrive');
+    expect(linkSource('https://acme.sharepoint.com/sites/eng')?.name).toBe('SharePoint');
+    expect(linkSource('https://1drv.ms/f/s!abc')?.name).toBe('OneDrive');
+    expect(linkSource('https://www.office.com/launch/word')?.name).toBe('Microsoft 365');
+    expect(linkSource('https://acme.lightning.force.com/lightning/r/Account/1')?.name).toBe('Salesforce');
+    expect(linkSource('https://www.linkedin.com/in/sam')?.name).toBe('LinkedIn');
+  });
+
   it('names each tool once', () => {
     const names = LINK_SOURCES.map((s) => s.name);
     expect(new Set(names).size).toBe(names.length);

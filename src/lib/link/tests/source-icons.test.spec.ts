@@ -13,8 +13,13 @@ describe('source icons', () => {
   });
 
   it('leaves a tool without a logo to its letter mark', () => {
-    expect(sourceIconPath('Slack')).toBeNull();
     expect(sourceIconPath('Zoom')).toBeNull();
-    expect(sourceIconPath('Notion')).not.toBeNull();
+    expect(sourceIconPath('Box')).toBeNull();
+  });
+
+  it('draws Slack and the Microsoft apps from Material Design Icons', () => {
+    for (const name of ['Slack', 'Microsoft Teams', 'Word', 'Excel', 'PowerPoint', 'Outlook', 'SharePoint', 'OneDrive']) {
+      expect(sourceIconPath(name)).not.toBeNull();
+    }
   });
 });

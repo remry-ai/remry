@@ -1,8 +1,9 @@
-// The logos `SourceIcon` draws for the tools `linkSource` knows, from Simple Icons (CC0, bundled:
-// nothing is fetched). Each is one SVG path on a 24×24 grid, drawn in the text colour, not the
-// brand's. A tool missing here keeps its letter mark: Slack, whose owner had its logo taken out
-// of Simple Icons; Zoom and Box, whose logos are wordmarks, unreadable at 14px; and any tool
-// added to `linkSource` without one. Keyed by `LinkSource.name`;
+// The logos `SourceIcon` draws for the tools `linkSource` knows: Simple Icons (CC0) for most, and
+// for the brands it no longer carries (Slack, the Microsoft apps, Salesforce, LinkedIn) paths
+// copied from Material Design Icons (`mdi-source-icons.ts`). All bundled: nothing is fetched.
+// Each is one SVG path on a 24×24 grid, drawn in the text colour, not the brand's. A tool
+// missing here keeps its letter mark: Zoom and Box, whose logos are wordmarks, unreadable at
+// 14px, and any tool added to `linkSource` without one. Keyed by `LinkSource.name`;
 // a unit test checks every key names a known tool.
 //
 // Named imports only, so the build keeps just these icons. `simple-icons` is pinned to an exact
@@ -15,6 +16,7 @@ import {
   siLinear, siLoom, siLucid, siMiro, siNotion, siPagerduty, siSentry, siTrello, siYoutube,
   siZendesk
 } from 'simple-icons';
+import { MDI_SOURCE_ICON_PATHS } from '$lib/link/mdi-source-icons';
 
 export const SOURCE_ICON_PATHS: Readonly<Record<string, string>> = {
   Linear: siLinear.path,
@@ -49,7 +51,8 @@ export const SOURCE_ICON_PATHS: Readonly<Record<string, string>> = {
   Sentry: siSentry.path,
   Datadog: siDatadog.path,
   PagerDuty: siPagerduty.path,
-  YouTube: siYoutube.path
+  YouTube: siYoutube.path,
+  ...MDI_SOURCE_ICON_PATHS
 };
 
 /** The logo's SVG path for a tool, or null to draw its letter mark. */

@@ -20,6 +20,14 @@ interface SourceRule {
   readonly source: LinkSource;
 }
 
+// The Microsoft apps share one connector (Microsoft 365) and several hosts, so each is made once.
+const MS_CONNECTOR = /microsoft|sharepoint|onedrive|outlook|teams|office|m365/i;
+const MS_TEAMS: LinkSource = { name: 'Microsoft Teams', mark: 'T', connector: MS_CONNECTOR };
+const MS_WORD: LinkSource = { name: 'Word', mark: 'W', connector: MS_CONNECTOR };
+const MS_EXCEL: LinkSource = { name: 'Excel', mark: 'X', connector: MS_CONNECTOR };
+const MS_POWERPOINT: LinkSource = { name: 'PowerPoint', mark: 'P', connector: MS_CONNECTOR };
+const MS_ONEDRIVE: LinkSource = { name: 'OneDrive', mark: 'O', connector: MS_CONNECTOR };
+
 // First match wins, so the path-specific rules for a host come before its catch-all.
 const RULES: readonly SourceRule[] = [
   { host: /(^|\.)linear\.app$/, source: { name: 'Linear', mark: 'L', connector: /linear/i } },
@@ -41,6 +49,19 @@ const RULES: readonly SourceRule[] = [
   { host: /(^|\.)miro\.com$/, source: { name: 'Miro', mark: 'M', connector: /miro/i } },
   { host: /(^|\.)(lucid\.app|lucidchart\.com)$/, source: { name: 'Lucid', mark: 'L', connector: /lucid/i } },
   { host: /(^|\.)slack\.com$/, source: { name: 'Slack', mark: 'S', connector: /slack/i } },
+  { host: /^teams\.(microsoft\.com|live\.com|cloud\.microsoft)$/, source: MS_TEAMS },
+  { host: /^outlook\.(office\.com|office365\.com|live\.com|cloud\.microsoft)$/, source: { name: 'Outlook', mark: 'O', connector: MS_CONNECTOR } },
+  // A file in SharePoint or OneDrive for work: its kind from the sharing link (/:w:/) or its name.
+  { host: /\.sharepoint\.com$/, path: /^\/:w:\/|\.docx?$/i, source: MS_WORD },
+  { host: /\.sharepoint\.com$/, path: /^\/:x:\/|\.xlsx?$/i, source: MS_EXCEL },
+  { host: /\.sharepoint\.com$/, path: /^\/:p:\/|\.pptx?$/i, source: MS_POWERPOINT },
+  { host: /-my\.sharepoint\.com$/, source: MS_ONEDRIVE },
+  { host: /\.sharepoint\.com$/, source: { name: 'SharePoint', mark: 'S', connector: MS_CONNECTOR } },
+  { host: /^(onedrive\.live\.com|1drv\.ms)$/, source: MS_ONEDRIVE },
+  { host: /\.officeapps\.live\.com$/, path: /^\/we\//, source: MS_WORD },
+  { host: /\.officeapps\.live\.com$/, path: /^\/x\//, source: MS_EXCEL },
+  { host: /\.officeapps\.live\.com$/, path: /^\/p\//, source: MS_POWERPOINT },
+  { host: /^((www\.)?office\.com|m365\.cloud\.microsoft|[a-z]+\.office\.com)$/, source: { name: 'Microsoft 365', mark: 'M', connector: MS_CONNECTOR } },
   { host: /(^|\.)discord\.(com|gg)$/, source: { name: 'Discord', mark: 'D', connector: /discord/i } },
   { host: /(^|\.)zoom\.(us|com)$/, source: { name: 'Zoom', mark: 'Z', connector: /zoom/i } },
   { host: /(^|\.)loom\.com$/, source: { name: 'Loom', mark: 'L', connector: /loom/i } },
@@ -51,13 +72,15 @@ const RULES: readonly SourceRule[] = [
   { host: /(^|\.)coda\.io$/, source: { name: 'Coda', mark: 'C', connector: /coda/i } },
   { host: /(^|\.)dropbox\.com$/, source: { name: 'Dropbox', mark: 'D', connector: /dropbox/i } },
   { host: /(^|\.)box\.com$/, source: { name: 'Box', mark: 'B', connector: /\bbox\b/i } },
+  { host: /(^|\.)(salesforce\.com|force\.com)$/, source: { name: 'Salesforce', mark: 'SF', connector: /salesforce/i } },
   { host: /(^|\.)hubspot\.com$/, source: { name: 'HubSpot', mark: 'H', connector: /hubspot/i } },
   { host: /(^|\.)zendesk\.com$/, source: { name: 'Zendesk', mark: 'Z', connector: /zendesk/i } },
   { host: /(^|\.)intercom\.(com|io)$/, source: { name: 'Intercom', mark: 'I', connector: /intercom/i } },
   { host: /(^|\.)sentry\.io$/, source: { name: 'Sentry', mark: 'S', connector: /sentry/i } },
   { host: /(^|\.)datadoghq\.(com|eu)$/, source: { name: 'Datadog', mark: 'DD', connector: /datadog/i } },
   { host: /(^|\.)pagerduty\.com$/, source: { name: 'PagerDuty', mark: 'PD', connector: /pagerduty/i } },
-  { host: /(^|\.)(youtube\.com|youtu\.be)$/, source: { name: 'YouTube', mark: 'Y' } }
+  { host: /(^|\.)(youtube\.com|youtu\.be)$/, source: { name: 'YouTube', mark: 'Y' } },
+  { host: /(^|\.)linkedin\.com$/, source: { name: 'LinkedIn', mark: 'in' } }
 ];
 
 /** Every tool `linkSource` knows, once each, in the order it matches them. */
