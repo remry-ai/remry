@@ -1,7 +1,9 @@
 # Install
 
-Remry runs on your own computer. The desktop app brings everything it needs, so Claude is the only
-other thing to install. It's built for Macs with Apple silicon and for Windows (x64).
+Remry runs on your own computer. The desktop app brings everything it needs, so your agent is the
+only other thing to install: Claude desktop (Chat and Cowork) or Claude Code works best, and the
+[ChatGPT desktop app, Codex CLI](#chatgpt) and [IBM Bob](#ibm-bob) can connect too. It's built for
+Macs with Apple silicon and for Windows (x64).
 
 To work on the code instead, read [DEVELOPMENT.md](DEVELOPMENT.md).
 
