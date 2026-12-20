@@ -29,8 +29,8 @@ vendor. None of the tools I tried worked for me, so I built one. The longer stor
 
 ## How it works
 
-Built for technology and product leaders, and ready in minutes: download, connect your agent, and
-tell it about your team. No templates, no plugins, no DIY.
+Built for managers and leads in any function, and ready in minutes: download, connect your agent,
+and tell it about your team. No templates, no plugins, no DIY.
 
 **Prompt once, file anywhere.** Say "Dana moved from Platform to Payments" and your agent updates
 her page, her team and the org chart. No forms to fill out, and the app doesn't need to be open.
@@ -227,7 +227,7 @@ turn off the update check with `"checkForUpdates": false` in Remry's `settings.j
 download against the release's `SHA256SUMS`, and run `remry uninstall` to remove what Remry set up.
 Uninstalling leaves your notebooks in place.
 
-**Who is using Remry?** Technology and product leaders, and anybody who deals with a lot of
+**Who is using Remry?** Managers and leads in any function, and anybody who deals with a lot of
 information or stakeholders. Follow along on [the blog](https://blog.jweatherby.dev).
 
 ## Opening it from another device
