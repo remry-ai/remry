@@ -19,7 +19,7 @@ editable, in tried and true formats: Markdown, spreadsheets and Excalidraw.
 > Remry is free; [Remry Pro](#remry-pro) adds sync docs, AI assist in the app, unlimited drawings, branding and opening it on other devices.
 > More at [remry.ai](https://remry.ai).
 
-![A tour: telling your agent about a new hire, a note and a todo on her page, a blocked project, the projects timeline and a peek, a goal check-in, a wiki page, and a doc with charts](docs/images/demo.gif)
+![Five prompts to your agent and what each changes in Remry: a new hire in the org chart, a todo and a note from a 1:1, a blocked project, a goal check-in, and a doc with charts](docs/images/demo.gif)
 
 ## Why I built it
 
