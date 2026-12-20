@@ -88,9 +88,10 @@
     :global(.status-toggle) { margin-top: 1px; }
   }
   .body { min-width: 0; flex: 1; }
+  // Only the title's text opens the popup, not the empty space beside it, so a stray click on
+  // the row doesn't.
   .title {
-    display: block;
-    width: 100%;
+    display: inline;
     text-align: left;
     font-size: var(--fs-md);
     cursor: pointer;
