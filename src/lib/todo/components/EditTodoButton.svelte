@@ -1,6 +1,6 @@
 <script lang="ts">
-  // The one way into a todo's edit popup from a list row: its title is plain text, so a click on it
-  // never opens the popup. Put it in the row's .row-actions.
+  // The way into a todo's edit popup from a list row: its title is plain text, so a click on it
+  // never opens the popup (the home page's Todos panel opens it from the title instead, without this). Put it in the row's .row-actions.
   import PencilIcon from '$lib/ui/PencilIcon.svelte';
 
   interface Props {

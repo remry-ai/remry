@@ -114,7 +114,7 @@ Use a standard component or class before writing markup or styles yourself. If n
 - Edit affordances go inside `.btn icon sm`, with an `aria-label` that names the entity: `EditBoxIcon` (boxed) to edit the entity (its popup, a doc's title), right after the title; `PencilIcon` to edit its content.
 - Every clickable control is `.btn` plus modifiers, or an `<a>`. A bare `<button>` is unstyled on purpose. Show loading with `disabled` + `aria-busy` and a text swap, not a spinner.
 - Show todo state with `todo/components/StatusDot` and `PriorityBadge`. Don't restyle status or priority locally.
-- A todo row's title is plain text: only `todo/components/EditTodoButton` (a pencil in the row's `.row-actions`) opens its edit popup, as a note's pencil is the only way into editing it. Never make the title or body a click target for editing.
+- A todo row's title is plain text: only `todo/components/EditTodoButton` (a pencil in the row's `.row-actions`) opens its edit popup, as a note's pencil is the only way into editing it. Never make the title or body a click target for editing. The one exception is the home page's Todos panel (`home/components/HomeTodos`), whose title is a button that opens the popup, with no pencil (the popup has its own pencil for the description, so a second one on the row read as "edit" when it only opened the popup).
 
 **Empty and loading states**
 - Use `EmptyState` for every "nothing here" message: `boxed` for a whole page, plain inside a section, `small` in sidebar widgets. Don't hand-write `<p class="empty">`.

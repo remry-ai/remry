@@ -5,7 +5,6 @@
   import type { HomeTodoSort } from '$shared/types/home';
   import StatusDot from '$lib/todo/components/StatusDot.svelte';
   import PriorityBadge from '$lib/todo/components/PriorityBadge.svelte';
-  import EditTodoButton from '$lib/todo/components/EditTodoButton.svelte';
   import { nextStatus, formatTodoDate, type TodoStatus } from '$lib/todo/utils';
   import { openPopup } from '$lib/ui/popup-url';
   import { submit } from '$lib/ui/submit';
@@ -62,14 +61,15 @@
         <li class="list-row todo-row">
           <StatusDot status={todo.status} clickable onclick={() => advance(todo.id, todo.status)} />
           <div class="body">
-            <span class="title wrap">{todo.title} <PriorityBadge priority={todo.priority} /></span>
+            <button type="button" class="title wrap" onclick={() => openEdit(todo.id)}>
+              {todo.title} <PriorityBadge priority={todo.priority} />
+            </button>
             <div class="todo-meta">
               {#if todo.entityLabel}<a href={todo.entityPath}>{todo.entityLabel}</a>{/if}
               {#if todo.targetDate}<span>due {formatTodoDate(todo.targetDate)}</span>{/if}
               <span>created {formatTodoDate(todo.createdAt)}</span>
             </div>
           </div>
-          <span class="row-actions"><EditTodoButton title={todo.title} onclick={() => openEdit(todo.id)} /></span>
         </li>
       {/each}
     </ul>
@@ -93,6 +93,8 @@
     width: 100%;
     text-align: left;
     font-size: var(--fs-md);
+    cursor: pointer;
+    &:hover { color: var(--accent); }
   }
   // Its parts wrap onto another line rather than overflow, each kept whole (a date doesn't break).
   // Not `.meta`, which a list row keeps on one line (_layout.scss).
