@@ -32,7 +32,7 @@ vendor. None of the tools I tried worked for me, so I built one. The longer stor
 Built for managers and leads in any function, and ready in minutes: download, connect your agent,
 and tell it about your team. No templates, no plugins, no DIY.
 
-**Prompt once, file anywhere.** Say "Dana moved from Platform to Payments" and your agent updates
+**Prompt once, file anywhere.** Say "Dana moved from Marketing to Sales" and your agent updates
 her page, her team and the org chart. No forms to fill out, and the app doesn't need to be open.
 
 **Easy to find and recall, for you and your agent.** Ask "what do I know about Dana?" and get your
@@ -40,7 +40,7 @@ notes back in your own words, or open her page and read them yourself.
 
 **Links everywhere, in and out of Remry.** Add links between todos, people, projects, wiki pages and
 goals, or out to sources like Linear and Notion. People have managers, projects have owners and
-goals have check-ins, so your agent can work out what depends on the payments API.
+goals have check-ins, so your agent can work out what depends on the brand guidelines.
 
 **Follow anything relevant to you** (Remry Pro). Link a project or wiki page to its PRD, tracker and
 spreadsheets. Your agent writes one brief, flags where they disagree, and refreshes it when they
@@ -50,7 +50,7 @@ change. See [A brief from several sources](#a-brief-from-several-sources).
 
 ### An org change
 
-> **You:** Dana Park joined as a senior engineer, on Platform, reporting to Priya.
+> **You:** Dana Park joined as our events manager, on Marketing, reporting to Priya.
 
 Your agent adds Dana, sets her lead and team. For a reorg, edit the org chart by hand.
 
@@ -58,8 +58,8 @@ Your agent adds Dana, sets her lead and team. For a reorg, edit the org chart by
 
 ### After a 1:1
 
-> **You:** Note that Dana wants to lead the migration. She'd change the on-call rotation first.
-> Remind me to book a 1:1.
+> **You:** Note that Dana wants to lead the customer research. She'd change the sign-up survey
+> first. Remind me to book a 1:1.
 
 You'll see both beside Dana's page: your note with its date, and the todo above it.
 
@@ -67,7 +67,8 @@ You'll see both beside Dana's page: your note with its date, and the todo above 
 
 ### Projects
 
-> **You:** The search rewrite is blocked on the new index. Note it, and remind me to chase Tom.
+> **You:** The website redesign is blocked on the brand guidelines. Note it, and remind me to
+> chase Tom.
 
 Each project has a status: proposed, committed, in progress, blocked, done or abandoned. The
 projects list puts every project on one timeline, coloured by status, and a peek shows a project in
@@ -75,7 +76,7 @@ the side panel without leaving the list.
 
 ### Goals and check-ins
 
-> **You:** Platform's H2 goal is p95 latency under 200ms, from 480. We're at 310 now.
+> **You:** Marketing's H2 goal is growing the newsletter to 20,000, from 8,000. We're at 14,200 now.
 
 Every check-in is kept, so you can see how the goal got here. `2026-H2` means July to December, so
 the chart shows the pace you need. If it's falling behind, it's marked "Behind pace".
@@ -84,13 +85,13 @@ the chart shows the pace you need. If it's falling behind, it's marked "Behind p
 
 ### A wiki that links up
 
-> **You:** We pay Datadog $40k a year for 40 seats; it renews in March. Platform uses it for
-> alerting.
+> **You:** We pay HubSpot $24k a year for 10 seats; it renews in March. Marketing runs the
+> newsletter on it.
 
 A page's details go in a list at the top. Anything can link to anything, and mentioning a project in
 a page adds a "Mentioned in" link to the project.
 
-![The Datadog page: vendor, cost and renewal in a list, with Platform linked to it](docs/images/wiki-page.png)
+![The HubSpot page: vendor, cost and renewal in a list, and what Marketing uses it for](docs/images/wiki-page.png)
 
 ### A brief from several sources
 
@@ -117,24 +118,24 @@ currency formats, and a full-screen view. Ask your agent what you spend and it r
 
 ![A Software spreadsheet: tools, owners, seats, annual cost and a per-seat formula, with a total row](docs/images/sheet.png)
 
-> **You:** Draw the checkout architecture.
+> **You:** Draw our customer journey.
 
 A page or doc can also be an [Excalidraw](https://excalidraw.com) drawing. Your agent lays out the
 shapes and arrows; open the drawing to move things around, full screen. Open `.excalidraw` files and Excalidraw links,
 and share one as a link (encrypted, only when you ask). Each notebook has 3 free drawings; Remry Pro
 removes the limit.
 
-![A hand-drawn Excalidraw diagram of the checkout architecture: web and mobile, API gateway, checkout service, payments, fraud scoring, orders DB and Stripe](docs/images/drawing.png)
+![A hand-drawn Excalidraw diagram of the customer journey: ads and social, the newsletter and webinars lead to the website, then a free trial, a sales call or a product demo, and on to a customer](docs/images/drawing.png)
 
 ### Writing up the quarter
 
-> **You:** Write up Platform's quarter as a doc: delivery and reliability, with charts.
+> **You:** Write up Marketing's quarter as a doc: campaigns and audience, with charts.
 
 Your agent builds it from what's already in the notebook. Docs are markdown with charts drawn from
 figures you give your agent, and like wiki pages, a doc can also be a spreadsheet or a drawing. Paste or drop images into a doc or wiki page, and export either to PDF
 (branded with Remry Pro).
 
-![A doc on the Platform team: a bar chart of committed against delivered story points](docs/images/doc-charts.png)
+![A doc on the Marketing team: a bar chart of leads against target for each month](docs/images/doc-charts.png)
 
 ## The app
 
