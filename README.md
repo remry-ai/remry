@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/images/splash.png" alt="Remry: AI memory you can browse and manage." width="400">
+  <img src="docs/images/splash.png" alt="Remry: Local AI memory you can browse and manage." width="400">
 </p>
 
 # Remry
