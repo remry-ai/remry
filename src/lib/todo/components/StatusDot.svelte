@@ -56,7 +56,7 @@
     width: 15px;
     height: 15px;
     border-radius: var(--r-sm);
-    border: 2px solid var(--text-3);
+    border: 1.5px solid var(--text-3);
     background: transparent;
     transition: border-color var(--ease), background var(--ease);
     svg {
