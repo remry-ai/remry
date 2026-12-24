@@ -34,10 +34,11 @@
 {/if}
 
 <style lang="scss">
-  // Drawn like a checkbox: an empty box to do, an amber square inside it in progress, a green box
-  // with a tick done, a grey one with a dash cancelled. A clickable one is larger, with a darker
-  // ring that darkens again on hover, so it reads as something to press. Its box stays 18px so rows
-  // don't move; on a touch screen the pressable area reaches past it.
+  // Drawn like a checkbox, always with a grey outline and soft colours: an empty box to do, a soft
+  // amber square inside it in progress, a pale green box with a green tick done, a grey dash
+  // cancelled. A clickable one is larger, with a darker grey outline that darkens again on hover, so
+  // it reads as something to press. Its box stays 18px so rows don't move; on a touch screen the
+  // pressable area reaches past it.
   .status-toggle {
     position: relative;
     display: inline-flex;
@@ -63,25 +64,29 @@
       width: 100%;
       height: 100%;
       fill: none;
-      stroke: var(--surface);
+      stroke: var(--text-3);
       stroke-width: 2;
       stroke-linecap: round;
       stroke-linejoin: round;
     }
-    &[data-status='ACTIVE'] {
-      border-color: var(--warning);
-      &::after { content: ''; position: absolute; inset: 2px; border-radius: 1px; background: var(--warning); }
+    &[data-status='ACTIVE']::after {
+      content: '';
+      position: absolute;
+      inset: 2px;
+      border-radius: 1px;
+      background: color-mix(in srgb, var(--warning) 55%, transparent);
     }
-    &[data-status='COMPLETE'] { background: var(--success); border-color: var(--success); }
-    &[data-status='CANCELLED'] { background: var(--border-strong); border-color: var(--border-strong); }
+    &[data-status='COMPLETE'] {
+      background: color-mix(in srgb, var(--success) 12%, transparent);
+      svg { stroke: var(--success); }
+    }
   }
   button.status-toggle {
     cursor: pointer;
     transition: background var(--ease);
-    .box { width: 15px; height: 15px; border-width: 2px; }
-    .box[data-status='PENDING'] { border-color: var(--text-3); }
+    .box { width: 15px; height: 15px; border-width: 2px; border-color: var(--text-3); }
     &:hover { background: var(--surface-hover); }
-    &:hover .box[data-status='PENDING'] { border-color: var(--accent); background: var(--accent-soft); }
+    &:hover .box { border-color: var(--text-2); }
     @media (hover: none) {
       &::before { content: ''; position: absolute; inset: -8px; }
     }
