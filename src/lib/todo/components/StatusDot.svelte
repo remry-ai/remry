@@ -34,11 +34,10 @@
 {/if}
 
 <style lang="scss">
-  // Drawn like a checkbox, always with a grey outline and soft colours: an empty box to do, a soft
-  // amber square inside it in progress, a pale green box with a green tick done, a grey dash
-  // cancelled. A clickable one is larger, with a darker grey outline that darkens again on hover, so
-  // it reads as something to press. Its box stays 18px so rows don't move; on a touch screen the
-  // pressable area reaches past it.
+  // Drawn like a checkbox, every one with the same grey outline and soft colours: an empty box to
+  // do, a soft amber square inside it in progress, a pale green box with a green tick done, a grey
+  // dash cancelled. A clickable one's outline darkens on hover. Its box stays 18px so rows don't
+  // move; on a touch screen the pressable area reaches past it.
   .status-toggle {
     position: relative;
     display: inline-flex;
@@ -54,10 +53,10 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 12px;
-    height: 12px;
+    width: 15px;
+    height: 15px;
     border-radius: var(--r-sm);
-    border: 1.5px solid var(--border-strong);
+    border: 2px solid var(--text-3);
     background: transparent;
     transition: border-color var(--ease), background var(--ease);
     svg {
@@ -84,7 +83,6 @@
   button.status-toggle {
     cursor: pointer;
     transition: background var(--ease);
-    .box { width: 15px; height: 15px; border-width: 2px; border-color: var(--text-3); }
     &:hover { background: var(--surface-hover); }
     &:hover .box { border-color: var(--text-2); }
     @media (hover: none) {
