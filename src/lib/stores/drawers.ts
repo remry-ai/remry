@@ -107,6 +107,16 @@ export const showNotesTab = (): void => {
   openDrawer('right', get(rightFloating));
 };
 
+/**
+ * Hide the right panel, as a peek's Open link does so the opened page gets the room. The next page
+ * may dock what this one floats (768-879px), so it closes both ways; on a phone it only ever
+ * floats, and the docked preference is left alone.
+ */
+export const hideRightPanel = (): void => {
+  closeFloating('right');
+  if (!get(belowMd)) rightDocked.set(false);
+};
+
 /** Close a floating drawer; a docked one stays as the user left it. */
 export const closeFloating = (side: DrawerSide): void => {
   if (get(activeDrawer) === side) activeDrawer.set(null);

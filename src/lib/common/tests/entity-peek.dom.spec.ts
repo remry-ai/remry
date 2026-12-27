@@ -27,6 +27,7 @@ vi.mock('$shared/trpc/client', () => {
 
 const { default: PeekHarness } = await import('./PeekHarness.svelte');
 const { rightPanelPeek } = await import('$lib/stores/right-panel');
+const { rightDocked } = await import('$lib/stores/drawers');
 
 const PEEKS = ['PROJECT:p1', 'PAGE:w1', 'GOAL:g1', 'PERSON:a1', 'DOC:d1'] as const;
 
@@ -79,6 +80,25 @@ describe('EntityPeek', () => {
     await navigate(`/app/projects/p0?peek=${value}`);
     await navigate('/app/projects/p1');
     expect(get(rightPanelPeek)).toBeNull();
+  });
+
+  it('hides the right panel with Open, but not on a click that opens a new tab', async () => {
+    await navigate('/app/projects/p0?peek=PROJECT:p1');
+    expect(get(rightDocked)).toBe(true);
+    const open = [...target.querySelectorAll<HTMLAnchorElement>('.peek-header a')].find((a) => a.textContent === 'Open');
+    open?.addEventListener('click', (e) => e.preventDefault());
+
+    open?.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, metaKey: true }));
+    expect(get(rightDocked)).toBe(true);
+
+    open?.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+    expect(get(rightDocked)).toBe(false);
+    await navigate('/app/projects/p1');
+    expect(get(rightDocked)).toBe(false);
+
+    // The next peek shows it again.
+    await navigate('/app/projects/p1?peek=PROJECT:p2');
+    expect(get(rightDocked)).toBe(true);
   });
 
   it('peeks one thing after another', async () => {

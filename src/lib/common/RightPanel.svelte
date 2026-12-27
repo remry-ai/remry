@@ -1,6 +1,6 @@
 <script lang="ts">
   import { rightPanelNotes, rightPanelPage, rightPanelPeek, rightPanelTab, rightPanelTodos } from '$lib/stores/right-panel';
-  import { panelWidth, activeDrawer, openDrawer, closeFloating, toggleDrawer } from '$lib/stores/drawers';
+  import { panelWidth, activeDrawer, openDrawer, closeFloating, hideRightPanel, toggleDrawer } from '$lib/stores/drawers';
   import { clampDrawerWidth, PANEL_MIN_W } from '$lib/common/panel-width';
   import NotesList from '$lib/common/NotesList.svelte';
   import PageChat from '$lib/common/PageChat.svelte';
@@ -43,6 +43,13 @@
     }
     hadPeek = hasPeek;
   });
+
+  // The peek's Open link shows the item in full, so the panel gets out of its way. Not for a
+  // modified click, which opens a new tab and leaves this page as it was.
+  const handleOpen = (e: MouseEvent): void => {
+    if (!$rightPanelPeek?.href || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+    hideRightPanel();
+  };
 
   // Kept within the window here; AppShell also leaves room for a docked sidebar.
   const setWidth = (width: number) =>
@@ -123,7 +130,7 @@
     <div class="panel-peek">
       <div class="peek-header">
         <h3 class="truncate">{$rightPanelPeek.title}</h3>
-        <a class="btn ghost sm" href={$rightPanelPeek.href}>Open</a>
+        <a class="btn ghost sm" href={$rightPanelPeek.href} onclick={handleOpen}>Open</a>
         <button type="button" class="btn icon sm" aria-label="Close peek" onclick={$rightPanelPeek.onClose}>&times;</button>
       </div>
       <div class="panel-body">
