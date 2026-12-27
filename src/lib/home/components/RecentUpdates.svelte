@@ -45,13 +45,15 @@
               {#if u.content}
                 <a class="time" href={u.href} title="Open note"><time datetime={new Date(u.at).toISOString()}>{timeAgo(u.at)}</time></a>
               {:else}
-                <time datetime={new Date(u.at).toISOString()}>{timeAgo(u.at)}</time>
+                <span class="end">
+                  {#if u.todoStatus && u.todoStatus !== 'PENDING'}
+                    <span class="row-actions"><RestoreTodoButton title={u.title} onclick={() => restore(u.id)} /></span>
+                  {/if}
+                  <time datetime={new Date(u.at).toISOString()}>{timeAgo(u.at)}</time>
+                </span>
               {/if}
             </div>
           </div>
-          {#if u.todoStatus && u.todoStatus !== 'PENDING'}
-            <span class="row-actions"><RestoreTodoButton title={u.title} onclick={() => restore(u.id)} /></span>
-          {/if}
         </li>
       {/each}
     </ul>
@@ -83,7 +85,11 @@
     color: var(--text-3);
     span { min-width: 0; }
     time { white-space: nowrap; }
-    > time, .time { margin-left: auto; flex-shrink: 0; }
+    .end, .time { margin-left: auto; flex-shrink: 0; }
+    // The restore button sits before the time, so every time stays at the right edge, and takes
+    // no height of its own, so a row with one is as tall as the others.
+    .end { display: flex; align-items: baseline; gap: var(--sp-1); }
+    .row-actions { align-self: center; margin-block: calc(var(--control-h-sm) / -2); }
     .time { color: inherit; &:hover { color: var(--accent); } }
   }
   // About four lines of a note; the rest is on its page.

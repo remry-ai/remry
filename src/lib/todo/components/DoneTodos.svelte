@@ -42,15 +42,13 @@
       <li class="list-row todo-row">
         <StatusDot status={todo.status} />
         <span class="grow wrap todo-title">{todo.title}</span>
+        <span class="row-actions"><RestoreTodoButton title={todo.title} onclick={() => restore(todo.id)} /></span>
         {#if todo.status === 'CANCELLED'}
           <span class="meta">Cancelled</span>
         {:else if todo.completedAt}
           <span class="meta">{formatTodoDate(todo.completedAt)}</span>
         {/if}
-        <span class="row-actions">
-          <RestoreTodoButton title={todo.title} onclick={() => restore(todo.id)} />
-          <EditTodoButton title={todo.title} onclick={() => onEditTodo(todo.id)} />
-        </span>
+        <span class="row-actions"><EditTodoButton title={todo.title} onclick={() => onEditTodo(todo.id)} /></span>
       </li>
     {/each}
   </ul>

@@ -109,13 +109,11 @@
             <li class="list-row">
               <StatusDot status={todo.status} clickable onclick={() => handleStatusChange(todo.id, nextStatus(todo.status))} />
               <span class="grow truncate todo-title">{todo.title}</span>
+              {#if todo.status !== 'PENDING'}<span class="row-actions"><RestoreTodoButton title={todo.title} onclick={() => handleStatusChange(todo.id, 'PENDING')} /></span>{/if}
               <PriorityBadge priority={todo.priority} />
               {#if todo.targetDate}<span class="meta">due {formatTodoDate(todo.targetDate)}</span>{/if}
               <span class="meta" title="Created">created {formatTodoDate(todo.createdAt)}</span>
-              <span class="row-actions">
-                {#if todo.status !== 'PENDING'}<RestoreTodoButton title={todo.title} onclick={() => handleStatusChange(todo.id, 'PENDING')} />{/if}
-                <EditTodoButton title={todo.title} onclick={() => openEdit(todo.id)} />
-              </span>
+              <span class="row-actions"><EditTodoButton title={todo.title} onclick={() => openEdit(todo.id)} /></span>
             </li>
           {/each}
         </ul>
@@ -133,12 +131,10 @@
           <li class="list-row done">
             <StatusDot status={todo.status} />
             <span class="grow truncate todo-title">{todo.title}</span>
+            <span class="row-actions"><RestoreTodoButton title={todo.title} onclick={() => handleStatusChange(todo.id, 'PENDING')} /></span>
             <a href={entityPath(todo.entityType, todo.entityId)} class="meta entity-link">{todo.entityLabel ?? todo.entityId}</a>
             <span class="meta">{formatTodoDate(todo.completedAt)}</span>
-            <span class="row-actions">
-              <RestoreTodoButton title={todo.title} onclick={() => handleStatusChange(todo.id, 'PENDING')} />
-              <EditTodoButton title={todo.title} onclick={() => openEdit(todo.id)} />
-            </span>
+            <span class="row-actions"><EditTodoButton title={todo.title} onclick={() => openEdit(todo.id)} /></span>
           </li>
         {/each}
       </ul>

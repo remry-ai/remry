@@ -74,13 +74,13 @@
                 <span class="due" class:overdue={due.overdue} title="Due {formatDueDateFull(todo.targetDate)}">{due.label}</span>
               {/if}
             </div>
+            {#if todo.status !== 'PENDING'}
+              <span class="first-line row-actions"><RestoreTodoButton title={todo.title} onclick={() => handleStatusChange(todo.id, 'PENDING')} /></span>
+            {/if}
             {#if todo.priority > 0}
               <span class="first-line"><PriorityBadge priority={todo.priority} /></span>
             {/if}
-            <span class="first-line row-actions">
-              {#if todo.status !== 'PENDING'}<RestoreTodoButton title={todo.title} onclick={() => handleStatusChange(todo.id, 'PENDING')} />{/if}
-              <EditTodoButton title={todo.title} onclick={() => openEdit(todo.id)} />
-            </span>
+            <span class="first-line row-actions"><EditTodoButton title={todo.title} onclick={() => openEdit(todo.id)} /></span>
           </li>
         {/each}
       </ul>

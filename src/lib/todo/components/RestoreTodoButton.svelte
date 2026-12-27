@@ -1,6 +1,7 @@
 <script lang="ts">
   // Puts a started, done or cancelled todo back to pending, for a checkbox clicked by mistake.
-  // Put it in the row's .row-actions, before EditTodoButton.
+  // Put it in a .row-actions of its own, first in the row's
+  // right-hand group, so the dates and pencil line up with rows that don't have it.
   import RestoreIcon from '$lib/ui/RestoreIcon.svelte';
 
   interface Props {
