@@ -4,6 +4,7 @@
   import { trpc } from '$shared/trpc/client';
   import StatusDot from './StatusDot.svelte';
   import EditTodoButton from './EditTodoButton.svelte';
+  import RestoreTodoButton from './RestoreTodoButton.svelte';
   import PriorityBadge from './PriorityBadge.svelte';
   import { nextStatus, describeDueDate, formatDueDateFull, isClosedTodo, type TodoStatus } from '../utils';
   import { openPopup } from '$lib/ui/popup-url';
@@ -80,7 +81,10 @@
             {#if todo.priority > 0}
               <span class="first-line"><PriorityBadge priority={todo.priority} /></span>
             {/if}
-            <span class="first-line row-actions"><EditTodoButton title={todo.title} onclick={() => openEdit(todo.id)} /></span>
+            <span class="first-line row-actions">
+              {#if todo.status !== 'PENDING'}<RestoreTodoButton title={todo.title} onclick={() => handleStatusChange(todo.id, 'PENDING')} />{/if}
+              <EditTodoButton title={todo.title} onclick={() => openEdit(todo.id)} />
+            </span>
           </li>
         {/each}
       </ul>
