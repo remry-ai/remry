@@ -68,7 +68,7 @@
             </div>
           </div>
           {#if todo.status !== 'PENDING'}
-            <span class="row-actions"><RestoreTodoButton title={todo.title} onclick={() => handleStatusChange(todo.id, 'PENDING')} /></span>
+            <RestoreTodoButton title={todo.title} pinned onclick={() => handleStatusChange(todo.id, 'PENDING')} />
           {/if}
         </li>
       {/each}

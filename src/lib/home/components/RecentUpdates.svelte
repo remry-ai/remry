@@ -38,19 +38,19 @@
               <!-- A note has no title: its markdown, a few lines of it, with its own links. -->
               <div class="note-body"><MarkdownRenderer content={u.content} zoomable={false} /></div>
             {:else}
-              <a href={u.href} class="title wrap">{u.title}</a>
+              <div class="top">
+                <a href={u.href} class="title wrap">{u.title}</a>
+                {#if u.todoStatus && u.todoStatus !== 'PENDING'}
+                  <RestoreTodoButton title={u.title} pinned onclick={() => restore(u.id)} />
+                {/if}
+              </div>
             {/if}
             <div class="update-meta">
               <span class="wrap">{`${u.isNew ? 'added' : 'updated'}${u.parentLabel ? ' on ' : ''}`}{#if u.parentLabel}{#if u.parentHref}<a class="parent" href={u.parentHref}>{u.parentLabel}</a>{:else}{u.parentLabel}{/if}{/if}</span>
               {#if u.content}
                 <a class="time" href={u.href} title="Open note"><time datetime={new Date(u.at).toISOString()}>{timeAgo(u.at)}</time></a>
               {:else}
-                <span class="end">
-                  {#if u.todoStatus && u.todoStatus !== 'PENDING'}
-                    <span class="restore"><RestoreTodoButton title={u.title} onclick={() => restore(u.id)} /></span>
-                  {/if}
-                  <time datetime={new Date(u.at).toISOString()}>{timeAgo(u.at)}</time>
-                </span>
+                <time datetime={new Date(u.at).toISOString()}>{timeAgo(u.at)}</time>
               {/if}
             </div>
           </div>
@@ -68,8 +68,9 @@
   }
   .kind { width: 68px; justify-content: center; margin-top: 1px; }
   .body { min-width: 0; flex: 1; }
+  .top { display: flex; gap: var(--sp-2); }
   .title {
-    display: block;
+    flex: 1;
     font-size: var(--fs-md);
     font-weight: 500;
     color: var(--text);
@@ -85,12 +86,7 @@
     color: var(--text-3);
     span { min-width: 0; }
     time { white-space: nowrap; }
-    .end, .time { margin-left: auto; flex-shrink: 0; }
-    // The restore button always shows (not a .row-actions, which waits for a hover): a todo
-    // finished by mistake on Home is only here. It sits before the time, so every time stays at the right edge, and takes
-    // no height of its own, so a row with one is as tall as the others.
-    .end { display: flex; align-items: baseline; gap: var(--sp-1); }
-    .restore { display: flex; align-self: center; margin-block: calc(var(--control-h-sm) / -2); }
+    > time, .time { margin-left: auto; flex-shrink: 0; }
     .time { color: inherit; &:hover { color: var(--accent); } }
   }
   // About four lines of a note; the rest is on its page.
