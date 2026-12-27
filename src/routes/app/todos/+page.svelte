@@ -1,14 +1,13 @@
 <script lang="ts">
   import type { PageData } from './$types';
-  import { invalidateAll } from '$app/navigation';
-  import { trpc } from '$shared/trpc/client';
   import StatusDot from '$lib/todo/components/StatusDot.svelte';
   import PriorityBadge from '$lib/todo/components/PriorityBadge.svelte';
+  import RestoreTodoButton from '$lib/todo/components/RestoreTodoButton.svelte';
   import EditTodoButton from '$lib/todo/components/EditTodoButton.svelte';
   import PageHeader from '$lib/ui/PageHeader.svelte';
   import EmptyState from '$lib/ui/EmptyState.svelte';
   import { openPopup } from '$lib/ui/popup-url';
-  import { submit } from '$lib/ui/submit';
+  import { setTodoStatus } from '$lib/todo/set-status';
   import { nextStatus, formatTodoDate, type TodoStatus, type EntityType } from '$lib/todo/utils';
   import { entityPath, entityTypeLabel } from '$shared/utils/entity';
 
@@ -66,9 +65,7 @@
   let statusError = $state('');
 
   const handleStatusChange = async (id: string, status: TodoStatus) => {
-    const outcome = await submit(() => trpc().todo.update.mutate({ id, status }));
-    statusError = outcome.ok ? '' : outcome.error;
-    if (outcome.ok) await invalidateAll();
+    statusError = await setTodoStatus(id, status);
   };
 
 </script>
@@ -115,7 +112,10 @@
               <PriorityBadge priority={todo.priority} />
               {#if todo.targetDate}<span class="meta">due {formatTodoDate(todo.targetDate)}</span>{/if}
               <span class="meta" title="Created">created {formatTodoDate(todo.createdAt)}</span>
-              <span class="row-actions"><EditTodoButton title={todo.title} onclick={() => openEdit(todo.id)} /></span>
+              <span class="row-actions">
+                {#if todo.status !== 'PENDING'}<RestoreTodoButton title={todo.title} onclick={() => handleStatusChange(todo.id, 'PENDING')} />{/if}
+                <EditTodoButton title={todo.title} onclick={() => openEdit(todo.id)} />
+              </span>
             </li>
           {/each}
         </ul>
@@ -135,7 +135,10 @@
             <span class="grow truncate todo-title">{todo.title}</span>
             <a href={entityPath(todo.entityType, todo.entityId)} class="meta entity-link">{todo.entityLabel ?? todo.entityId}</a>
             <span class="meta">{formatTodoDate(todo.completedAt)}</span>
-            <span class="row-actions"><EditTodoButton title={todo.title} onclick={() => openEdit(todo.id)} /></span>
+            <span class="row-actions">
+              <RestoreTodoButton title={todo.title} onclick={() => handleStatusChange(todo.id, 'PENDING')} />
+              <EditTodoButton title={todo.title} onclick={() => openEdit(todo.id)} />
+            </span>
           </li>
         {/each}
       </ul>

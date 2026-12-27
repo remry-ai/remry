@@ -1,10 +1,8 @@
 <script lang="ts">
-  import { invalidateAll } from '$app/navigation';
-  import { trpc } from '$shared/trpc/client';
   import StatusDot from './StatusDot.svelte';
   import EditTodoButton from './EditTodoButton.svelte';
   import RestoreTodoButton from './RestoreTodoButton.svelte';
-  import { submit } from '$lib/ui/submit';
+  import { setTodoStatus } from '../set-status';
   import EmptyState from '$lib/ui/EmptyState.svelte';
   import { formatTodoDate, isClosedTodo, type TodoStatus } from '../utils';
 
@@ -32,9 +30,7 @@
   let restoreError = $state('');
 
   const restore = async (id: string) => {
-    const outcome = await submit(() => trpc().todo.update.mutate({ id, status: 'PENDING' }));
-    restoreError = outcome.ok ? '' : outcome.error;
-    if (outcome.ok) await invalidateAll();
+    restoreError = await setTodoStatus(id, 'PENDING');
   };
 </script>
 

@@ -1,13 +1,12 @@
 <script lang="ts">
-  import { invalidateAll } from '$app/navigation';
-  import { trpc } from '$shared/trpc/client';
   import type { TodoSummary } from '$api/attached/todo/operations';
   import type { HomeTodoSort } from '$shared/types/home';
   import StatusDot from '$lib/todo/components/StatusDot.svelte';
   import PriorityBadge from '$lib/todo/components/PriorityBadge.svelte';
+  import RestoreTodoButton from '$lib/todo/components/RestoreTodoButton.svelte';
   import { nextStatus, formatTodoDate, type TodoStatus } from '$lib/todo/utils';
   import { openPopup } from '$lib/ui/popup-url';
-  import { submit } from '$lib/ui/submit';
+  import { setTodoStatus } from '$lib/todo/set-status';
   import EmptyState from '$lib/ui/EmptyState.svelte';
   import ParamToggle from '$lib/ui/ParamToggle.svelte';
   import Pager from '$lib/ui/Pager.svelte';
@@ -35,10 +34,8 @@
 
   const openEdit = (id: string) => openPopup('todo', { todo: id });
 
-  const advance = async (id: string, status: TodoStatus) => {
-    const outcome = await submit(() => trpc().todo.update.mutate({ id, status: nextStatus(status) }));
-    statusError = outcome.ok ? '' : outcome.error;
-    if (outcome.ok) await invalidateAll();
+  const handleStatusChange = async (id: string, status: TodoStatus) => {
+    statusError = await setTodoStatus(id, status);
   };
 </script>
 
@@ -59,7 +56,7 @@
     <ul class="list divided">
       {#each todos as todo (todo.id)}
         <li class="list-row todo-row">
-          <StatusDot status={todo.status} clickable onclick={() => advance(todo.id, todo.status)} />
+          <StatusDot status={todo.status} clickable onclick={() => handleStatusChange(todo.id, nextStatus(todo.status))} />
           <div class="body">
             <button type="button" class="title wrap" onclick={() => openEdit(todo.id)}>
               {todo.title} <PriorityBadge priority={todo.priority} />
@@ -70,6 +67,9 @@
               <span>created {formatTodoDate(todo.createdAt)}</span>
             </div>
           </div>
+          {#if todo.status !== 'PENDING'}
+            <span class="row-actions"><RestoreTodoButton title={todo.title} onclick={() => handleStatusChange(todo.id, 'PENDING')} /></span>
+          {/if}
         </li>
       {/each}
     </ul>

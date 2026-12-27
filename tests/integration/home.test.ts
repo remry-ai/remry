@@ -48,7 +48,9 @@ describe('home smoke', () => {
     expect(updates.value.some((u) => u.kind === 'GROUP' && u.id === team.value.id)).toBe(true);
     expect(updates.value.some((u) => u.kind === 'PERSON')).toBe(false);
     expect(updates.value.some((u) => u.kind === 'NOTE' && u.title === 'Private person note')).toBe(false);
-
+    // A todo carries its status, so the feed can offer to restore it to pending.
+    expect(updates.value.find((u) => u.id === started.value.id)?.todoStatus).toBe('ACTIVE');
+    expect(updates.value.find((u) => u.kind === 'GROUP')).not.toHaveProperty('todoStatus');
   });
 
   it('focus graph: one hop of links, grouped by how they read, archived left out', async () => {

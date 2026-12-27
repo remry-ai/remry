@@ -3,6 +3,8 @@
   import { timeAgo } from '../utils';
   import EmptyState from '$lib/ui/EmptyState.svelte';
   import MarkdownRenderer from '$lib/common/MarkdownRenderer.svelte';
+  import RestoreTodoButton from '$lib/todo/components/RestoreTodoButton.svelte';
+  import { setTodoStatus } from '$lib/todo/set-status';
 
   interface Props {
     readonly updates: readonly RecentUpdate[];
@@ -11,10 +13,18 @@
   const { updates }: Props = $props();
 
   const kindLabel = (k: UpdateKind): string => k.charAt(0) + k.slice(1).toLowerCase();
+
+  let restoreError = $state('');
+
+  const restore = async (id: string) => {
+    restoreError = await setTodoStatus(id, 'PENDING');
+  };
 </script>
 
 <section class="card panel">
   <header class="section-header"><h2>Latest updates</h2></header>
+
+  {#if restoreError}<p class="form-error" role="alert">{restoreError}</p>{/if}
 
   {#if updates.length === 0}
     <EmptyState message="No activity yet." />
@@ -39,6 +49,9 @@
               {/if}
             </div>
           </div>
+          {#if u.todoStatus && u.todoStatus !== 'PENDING'}
+            <span class="row-actions"><RestoreTodoButton title={u.title} onclick={() => restore(u.id)} /></span>
+          {/if}
         </li>
       {/each}
     </ul>

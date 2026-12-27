@@ -1,6 +1,6 @@
 // Home dashboard: recent updates and the focus graph.
 
-import type { RelatableType } from './enums';
+import type { RelatableType, TodoStatus } from './enums';
 
 export const UPDATE_KINDS = [
   'PERSON',
@@ -52,6 +52,8 @@ export interface RecentUpdate {
   readonly title: string;
   /** A note's markdown (its start), rendered in the feed in place of the title. */
   readonly content?: string;
+  /** A todo's status, so the feed can offer to restore one to pending. */
+  readonly todoStatus?: TodoStatus;
   readonly parentLabel: string | null;
   /** The parent's page, when it has one (a todo or note it hangs on has none). */
   readonly parentHref: string | null;

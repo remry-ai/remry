@@ -16,6 +16,7 @@ interface RawUpdate {
   readonly title: string;
   /** A note's markdown, which the feed renders. */
   readonly content?: string;
+  readonly todoStatus?: TodoStatus;
   readonly parent: { readonly entityType: EntityType; readonly entityId: string } | null;
   readonly createdAt: Date;
   readonly updatedAt: Date;
@@ -159,7 +160,7 @@ export const listRecentUpdates = async (
       pages.map((x) => ({ ...base(x), kind: 'PAGE' as const, title: x.title, parent: null })),
       docs.map((x) => ({ ...base(x), kind: 'DOC' as const, title: x.title, parent: parentOf(x) })),
       notes.map((x) => ({ ...base(x), kind: 'NOTE' as const, title: summarizeContent(x.content), content: noteExcerpt(x.content), parent: parentOf(x) })),
-      todos.map((x) => ({ ...base(x), kind: 'TODO' as const, title: x.title, parent: parentOf(x) }))
+      todos.map((x) => ({ ...base(x), kind: 'TODO' as const, title: x.title, todoStatus: x.status as TodoStatus, parent: parentOf(x) }))
     ],
     limit
   );
@@ -172,6 +173,7 @@ export const listRecentUpdates = async (
       id: u.id,
       title: u.title,
       ...(u.content !== undefined && { content: u.content }),
+      ...(u.todoStatus !== undefined && { todoStatus: u.todoStatus }),
       parentLabel: u.parent ? labels.labelOf(u.parent.entityType, u.parent.entityId) : null,
       parentHref: u.parent && ENTITY_DESCRIPTORS[u.parent.entityType].segment && labels.labelOf(u.parent.entityType, u.parent.entityId) !== null
         ? entityPath(u.parent.entityType, u.parent.entityId)

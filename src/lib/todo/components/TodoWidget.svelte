@@ -1,14 +1,12 @@
 <script lang="ts">
   import ChevronIcon from '$lib/ui/ChevronIcon.svelte';
-  import { invalidateAll } from '$app/navigation';
-  import { trpc } from '$shared/trpc/client';
   import StatusDot from './StatusDot.svelte';
   import EditTodoButton from './EditTodoButton.svelte';
   import RestoreTodoButton from './RestoreTodoButton.svelte';
   import PriorityBadge from './PriorityBadge.svelte';
   import { nextStatus, describeDueDate, formatDueDateFull, isClosedTodo, type TodoStatus } from '../utils';
   import { openPopup } from '$lib/ui/popup-url';
-  import { submit } from '$lib/ui/submit';
+  import { setTodoStatus } from '../set-status';
   import EmptyState from '$lib/ui/EmptyState.svelte';
 
   interface Todo {
@@ -46,9 +44,7 @@
   let statusError = $state('');
 
   const handleStatusChange = async (id: string, status: TodoStatus) => {
-    const outcome = await submit(() => trpc().todo.update.mutate({ id, status }));
-    statusError = outcome.ok ? '' : outcome.error;
-    if (outcome.ok) await invalidateAll();
+    statusError = await setTodoStatus(id, status);
   };
 </script>
 
