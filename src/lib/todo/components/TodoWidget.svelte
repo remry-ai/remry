@@ -1,7 +1,7 @@
 <script lang="ts">
   import ChevronIcon from '$lib/ui/ChevronIcon.svelte';
   import StatusDot from './StatusDot.svelte';
-  import EditTodoButton from './EditTodoButton.svelte';
+  import TodoTitle from './TodoTitle.svelte';
   import RestoreTodoButton from './RestoreTodoButton.svelte';
   import PriorityBadge from './PriorityBadge.svelte';
   import { nextStatus, describeDueDate, formatDueDateFull, isClosedTodo, type TodoStatus } from '../utils';
@@ -69,7 +69,7 @@
               <StatusDot status={todo.status} clickable onclick={() => handleStatusChange(todo.id, nextStatus(todo.status))} />
             </span>
             <div class="grow todo-main">
-              <span class="wrap todo-title">{todo.title}</span>
+              <TodoTitle title={todo.title} onEdit={() => openEdit(todo.id)} />
               {#if due && todo.targetDate}
                 <span class="due" class:overdue={due.overdue} title="Due {formatDueDateFull(todo.targetDate)}">{due.label}</span>
               {/if}
@@ -80,7 +80,6 @@
             {#if todo.priority > 0}
               <span class="first-line"><PriorityBadge priority={todo.priority} /></span>
             {/if}
-            <span class="first-line row-actions"><EditTodoButton title={todo.title} onclick={() => openEdit(todo.id)} /></span>
           </li>
         {/each}
       </ul>
@@ -112,9 +111,5 @@
     font-size: var(--fs-xs);
     color: var(--text-3);
     &.overdue { color: var(--danger); }
-  }
-  .todo-title {
-    text-align: left;
-    font-size: var(--fs-md);
   }
 </style>

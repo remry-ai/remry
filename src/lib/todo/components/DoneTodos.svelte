@@ -1,6 +1,6 @@
 <script lang="ts">
   import StatusDot from './StatusDot.svelte';
-  import EditTodoButton from './EditTodoButton.svelte';
+  import TodoTitle from './TodoTitle.svelte';
   import RestoreTodoButton from './RestoreTodoButton.svelte';
   import { setTodoStatus } from '../set-status';
   import EmptyState from '$lib/ui/EmptyState.svelte';
@@ -41,14 +41,13 @@
     {#each closedTodos as todo (todo.id)}
       <li class="list-row todo-row">
         <StatusDot status={todo.status} />
-        <span class="grow wrap todo-title">{todo.title}</span>
+        <TodoTitle title={todo.title} closed onEdit={() => onEditTodo(todo.id)} />
         <span class="row-actions"><RestoreTodoButton title={todo.title} onclick={() => restore(todo.id)} /></span>
         {#if todo.status === 'CANCELLED'}
           <span class="meta">Cancelled</span>
         {:else if todo.completedAt}
           <span class="meta">{formatTodoDate(todo.completedAt)}</span>
         {/if}
-        <span class="row-actions"><EditTodoButton title={todo.title} onclick={() => onEditTodo(todo.id)} /></span>
       </li>
     {/each}
   </ul>
@@ -58,10 +57,4 @@
 
 <style lang="scss">
   .todo-row { padding-top: 3px; padding-bottom: 3px; }
-  .todo-title {
-    text-align: left;
-    font-size: var(--fs-md);
-    color: var(--text-3);
-    text-decoration: line-through;
-  }
 </style>

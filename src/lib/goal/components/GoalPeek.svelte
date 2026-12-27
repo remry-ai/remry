@@ -16,7 +16,7 @@
   import StatusBadge from '$lib/project/components/StatusBadge.svelte';
   import StatusDot from '$lib/todo/components/StatusDot.svelte';
   import PriorityBadge from '$lib/todo/components/PriorityBadge.svelte';
-  import EditTodoButton from '$lib/todo/components/EditTodoButton.svelte';
+  import TodoTitle from '$lib/todo/components/TodoTitle.svelte';
   import type { TodoStatus } from '$lib/todo/utils';
   import { GOAL_STATUS_LABELS, GOAL_TIME_FLAGS, formatGoalValue, goalStatusBadgeClass, goalTimeFlag, progressTone } from '$lib/goal/utils';
   import { localDay, periodSpan } from '$shared/utils/period';
@@ -186,9 +186,8 @@
           {#each peeked.todos as todo (todo.id)}
             <li class="list-row">
               <StatusDot status={todo.status} />
-              <span class="grow truncate">{todo.title}</span>
+              <TodoTitle title={todo.title} truncate onEdit={() => openPopup('todo', { todo: todo.id })} />
               <PriorityBadge priority={todo.priority} />
-              <span class="row-actions"><EditTodoButton title={todo.title} onclick={() => openPopup('todo', { todo: todo.id })} /></span>
             </li>
           {/each}
         </ul>
