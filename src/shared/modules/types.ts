@@ -1,11 +1,12 @@
-// Modules plug what differs between notebooks into the core: the org chart
-// (titles, reporting lines, teams and departments), personal life (birthdays,
-// family and friends) and goals. A notebook's profile is a list of modules.
+// Modules plug what differs between notebooks into the core (people, groups, docs,
+// notes, links, tags): the org chart, projects, goals, the wiki, todos and personal
+// life. A notebook's sections are the modules it has on, any mix of them.
 // Client-safe; the server parts (person extensions) are in $api/modules.
 
 import type { EntityType } from '$shared/types/enums';
 
-export const MODULE_IDS = ['org', 'personal', 'goals'] as const;
+/** In nav order, which is also the order a notebook's sections are kept and listed in. */
+export const MODULE_IDS = ['org', 'projects', 'goals', 'wiki', 'todos', 'personal'] as const;
 
 export type ModuleId = (typeof MODULE_IDS)[number];
 
@@ -50,10 +51,12 @@ export interface NavItem {
 export interface ModuleDefinition {
   readonly id: ModuleId;
   readonly name: string;
+  /** What it adds, for the section switches. */
+  readonly hint: string;
   readonly groupKinds: readonly GroupKindSeed[];
   readonly personFields: readonly PersonFieldDescriptor[];
   readonly personRelationKinds: readonly PersonRelationKindSeed[];
-  /** Entity types only this module has (goals). */
+  /** Entity types only this module has (goals, todos). */
   readonly entityTypes: readonly EntityType[];
   readonly nav: readonly NavItem[];
   /** App routes (prefixes) only this module has. */

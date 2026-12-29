@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import type { NotebookStore } from '$shared/notebooks/store.server';
+import { DEFAULT_SECTIONS } from '$shared/modules/sections';
 import type { NotebookInfo } from '$shared/types/notebook';
-import { createNotebook, listNotebooks, renameNotebook, setDefaultNotebook, setNotebookProfile } from '../operations';
+import { createNotebook, listNotebooks, renameNotebook, setDefaultNotebook, setNotebookSections } from '../operations';
 
 const memoryStore = (initial: readonly NotebookInfo[], defaultId: string | null): NotebookStore => {
   const notebooks = [...initial];
@@ -15,9 +16,9 @@ const memoryStore = (initial: readonly NotebookInfo[], defaultId: string | null)
       const i = notebooks.findIndex((n) => n.id === id);
       notebooks[i] = { ...notebooks[i]!, name };
     },
-    setProfile: async (id, profile) => {
+    setSections: async (id, sections) => {
       const i = notebooks.findIndex((n) => n.id === id);
-      notebooks[i] = { ...notebooks[i]!, profile };
+      notebooks[i] = { ...notebooks[i]!, sections };
     },
     getDefault: async () => currentDefault,
     setDefault: async (id) => {
@@ -26,8 +27,8 @@ const memoryStore = (initial: readonly NotebookInfo[], defaultId: string | null)
   };
 };
 
-const WORK: NotebookInfo = { id: 'work-work', name: 'Work', profile: 'work', createdAt: '2026-01-01T00:00:00.000Z' };
-const GARDEN: NotebookInfo = { id: 'garden', name: 'Garden', profile: 'home', createdAt: '2026-02-01T00:00:00.000Z' };
+const WORK: NotebookInfo = { id: 'work-work', name: 'Work', sections: DEFAULT_SECTIONS, createdAt: '2026-01-01T00:00:00.000Z' };
+const GARDEN: NotebookInfo = { id: 'garden', name: 'Garden', sections: ['projects', 'wiki', 'todos', 'personal'], createdAt: '2026-02-01T00:00:00.000Z' };
 
 const deps = () => ({ notebooks: memoryStore([WORK, GARDEN], 'work-work'), now: () => new Date('2026-09-13T12:00:00Z') });
 
@@ -43,7 +44,7 @@ describe('notebook operations', () => {
   it('creates a notebook with an id made from its name, or the id given', async () => {
     const d = deps();
     const made = await createNotebook(d, { name: '  Side Project ' });
-    expect(made.ok && made.value).toEqual({ id: 'side-project', name: 'Side Project', profile: 'work', createdAt: '2026-09-13T12:00:00.000Z' });
+    expect(made.ok && made.value).toEqual({ id: 'side-project', name: 'Side Project', sections: DEFAULT_SECTIONS, createdAt: '2026-09-13T12:00:00.000Z' });
     const given = await createNotebook(d, { name: 'Allotment', id: 'plot' });
     expect(given.ok && given.value.id).toBe('plot');
     expect((await d.notebooks.list()).map((n) => n.id)).toEqual(['work-work', 'garden', 'side-project', 'plot']);
@@ -85,19 +86,23 @@ describe('notebook operations', () => {
     expect(await d.notebooks.getDefault()).toBe('garden');
   });
 
-  it('sets up a new notebook for its profile', async () => {
+  it('sets up a new notebook for its sections, kept in order', async () => {
     const seeded: string[] = [];
-    const d = { ...deps(), setUpModules: async (id: string, profile: string) => { seeded.push(`${id}:${profile}`); } };
+    const d = { ...deps(), setUpModules: async (id: string, added: readonly string[]) => { seeded.push(`${id}:${added.join('+')}`); } };
     await createNotebook(d, { name: 'Office' });
-    const home = await createNotebook(d, { name: 'Home', profile: 'home' });
-    expect(home.ok && home.value.profile).toBe('home');
-    expect(seeded).toEqual(['office:work', 'home:home']);
+    const mixed = await createNotebook(d, { name: 'Mixed', sections: ['personal', 'goals'] });
+    expect(mixed.ok && mixed.value.sections).toEqual(['goals', 'personal']);
+    const bare = await createNotebook(d, { name: 'Bare', sections: [] });
+    expect(bare.ok && bare.value.sections).toEqual([]);
+    expect(seeded).toEqual(['office:org+projects+goals+wiki+todos', 'mixed:goals+personal', 'bare:']);
   });
 
-  it('changes a notebook\'s profile', async () => {
-    const d = deps();
-    expect(await setNotebookProfile(d, 'work-work', 'home')).toEqual({ ok: true, value: { ...WORK, profile: 'home' } });
-    expect((await d.notebooks.list()).find((n) => n.id === 'work-work')?.profile).toBe('home');
-    expect((await setNotebookProfile(d, 'nope', 'home')).ok).toBe(false);
+  it('replaces a notebook\'s sections, setting up only the ones just turned on', async () => {
+    const seeded: (readonly string[])[] = [];
+    const d = { ...deps(), setUpModules: async (_id: string, added: readonly string[]) => { seeded.push(added); } };
+    expect(await setNotebookSections(d, 'work-work', ['personal', 'org'])).toEqual({ ok: true, value: { ...WORK, sections: ['org', 'personal'] } });
+    expect((await d.notebooks.list()).find((n) => n.id === 'work-work')?.sections).toEqual(['org', 'personal']);
+    expect(seeded).toEqual([['personal']]);
+    expect((await setNotebookSections(d, 'nope', [])).ok).toBe(false);
   });
 });

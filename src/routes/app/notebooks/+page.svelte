@@ -7,6 +7,7 @@
   import EmptyState from '$lib/ui/EmptyState.svelte';
   import PencilIcon from '$lib/ui/PencilIcon.svelte';
   import NotebookForm from '$lib/notebook/components/NotebookForm.svelte';
+  import SectionsForm from '$lib/notebook/components/SectionsForm.svelte';
   import { switchNotebook } from '$lib/notebook/switch';
   import { openPopup, closePopup } from '$lib/ui/popup-url';
   import { submit } from '$lib/ui/submit';
@@ -17,6 +18,8 @@
   const { data } = $props<{ data: PageData }>();
   const notebooks: readonly NotebookSummary[] = $derived(data.notebooks);
   const renaming = $derived(notebooks.find((n) => n.id === $page.url.searchParams.get('rename')));
+
+  const editingSections = $derived(notebooks.find((n) => n.id === $page.url.searchParams.get('sections')));
 
   let savingId = $state('');
   let error = $state('');
@@ -66,6 +69,7 @@
                 onclick={() => makeDefault(notebook.id)}
               >{savingId === notebook.id ? 'Saving…' : "Make Claude's default"}</button>
             {/if}
+            <button type="button" class="btn ghost sm" aria-label="Sections in {notebook.name}" onclick={() => openPopup('notebook-sections', { sections: notebook.id })}>Sections</button>
             <button type="button" class="btn icon sm" aria-label="Rename {notebook.name}" onclick={() => openPopup('rename-notebook', { rename: notebook.id })}>
               <PencilIcon />
             </button>
@@ -86,6 +90,16 @@
       initial={renaming}
       onSuccess={() => closePopup({ invalidate: true, clear: ['rename'] })}
       onCancel={() => closePopup({ clear: ['rename'] })}
+    />
+  {/if}
+</Popup>
+
+<Popup id="notebook-sections" title={editingSections ? `Sections in ${editingSections.name}` : 'Sections'} size="sm" clearParams={['sections']}>
+  {#if editingSections}
+    <SectionsForm
+      notebook={editingSections}
+      onSuccess={() => closePopup({ invalidate: true, clear: ['sections'] })}
+      onCancel={() => closePopup({ clear: ['sections'] })}
     />
   {/if}
 </Popup>

@@ -32,7 +32,9 @@ export interface EntityAssets {
 export const loadEntityAssets = async (
   client: Client,
   entityType: string,
-  entityId: string
+  entityId: string,
+  /** Whether the notebook has todos on: todo.* is refused, and throws, when it doesn't. */
+  withTodos: boolean
 ): Promise<EntityAssets> => {
   const input = { entityType: entityType as 'PROJECT', entityId };
 
@@ -43,7 +45,7 @@ export const loadEntityAssets = async (
     client.link.list.query(input),
     client.tag.forEntity.query(input),
     client.emoji.list.query(input),
-    client.todo.forEntity.query(input),
+    withTodos ? client.todo.forEntity.query(input) : [],
     client.relation.forEntity.query(input),
   ]);
 

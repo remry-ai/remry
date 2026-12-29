@@ -37,7 +37,7 @@
   let targetDate = $state('');
   let recurrence = $state<TodoRecurrence | ''>('');
   let status = $state<TodoStatus>('PENDING');
-  let pickedEntityType = $state<EntityType>(entityType ?? 'PROJECT');
+  let pickedEntityType = $state<EntityType>(entityType ?? ($model.shows('PROJECT') ? 'PROJECT' : 'PERSON'));
   let pickedEntityId = $state(entityId ?? '');
   let submitting = $state(false);
   let error = $state('');
@@ -260,11 +260,11 @@
         <Field label="Belongs to">
           {#snippet children({ id })}
             <select {id} bind:value={pickedEntityType}>
-              <option value="PROJECT">Project</option>
+              {#if $model.shows('PROJECT')}<option value="PROJECT">Project</option>{/if}
               <option value="PERSON">Person</option>
               <option value="GROUP">Group</option>
               {#if $model.has('goals')}<option value="GOAL">Goal</option>{/if}
-              <option value="PAGE">Page</option>
+              {#if $model.shows('PAGE')}<option value="PAGE">Page</option>{/if}
             </select>
           {/snippet}
         </Field>

@@ -19,7 +19,7 @@ export const homeRouter = router({
   updates: procedure
     .meta({ description: 'What changed recently in the notebook, newest first: groups, projects, goals, pages, docs, notes, todos.' })
     .input(z.object({ limit: z.number().int().min(1).max(200).optional() }))
-    .query(({ ctx, input }) => listRecentUpdates(ctx.reg, input.limit)),
+    .query(({ ctx, input }) => listRecentUpdates(ctx.reg, input.limit, ctx.model)),
 
   graph: procedure
     .input(z.object({

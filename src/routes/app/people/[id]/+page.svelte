@@ -38,7 +38,7 @@
       $model.has('org') && directReports.length === 0 && 'No direct reports',
       person.groups.length === 0 && 'Not in any group',
       $model.has('goals') && data.ownedGoals.length === 0 && 'No goals',
-      data.ownedProjects.length === 0 && 'No projects owned'
+      $model.shows('PROJECT') && data.ownedProjects.length === 0 && 'No projects owned'
     ].filter((part): part is string => Boolean(part))
   );
 

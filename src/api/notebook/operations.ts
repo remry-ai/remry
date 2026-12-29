@@ -5,13 +5,15 @@
 import { ok, err, type Result } from '$shared/utils/result';
 import { isNotebookId, NOTEBOOK_ID_RULE, uniqueNotebookId } from '$shared/notebooks/id';
 import type { NotebookStore } from '$shared/notebooks/store.server';
-import type { NotebookInfo, NotebookProfile, NotebookSummary } from '$shared/types/notebook';
+import { DEFAULT_SECTIONS, orderSections } from '$shared/modules/sections';
+import type { ModuleId } from '$shared/modules/types';
+import type { NotebookInfo, NotebookSummary } from '$shared/types/notebook';
 
 export interface NotebookDeps {
   readonly notebooks: NotebookStore;
   readonly now: () => Date;
-  /** Gives a notebook what its profile's modules start with (group and person relation kinds). */
-  readonly setUpModules?: (notebookId: string, profile: NotebookProfile) => Promise<void>;
+  /** Gives a notebook what the modules just turned on start with (group and person relation kinds). */
+  readonly setUpModules?: (notebookId: string, added: readonly ModuleId[]) => Promise<void>;
 }
 
 const sameName = (a: string, b: string): boolean => a.trim().toLowerCase() === b.trim().toLowerCase();
@@ -29,7 +31,7 @@ export const listNotebooks = async (
 
 export const createNotebook = async (
   deps: NotebookDeps,
-  input: { readonly name: string; readonly id?: string; readonly profile?: NotebookProfile }
+  input: { readonly name: string; readonly id?: string; readonly sections?: readonly ModuleId[] }
 ): Promise<Result<NotebookInfo>> => {
   const name = input.name.trim();
   if (!name) return err(new Error('Give the notebook a name'));
@@ -46,9 +48,9 @@ export const createNotebook = async (
   if (sameId) return err(new Error(`There is already a notebook with id "${given}" (${sameId.name}). Pass a different id, or leave it out.`));
   const id = given || uniqueNotebookId(name, new Set(existing.map((n) => n.id)));
 
-  const notebook: NotebookInfo = { id, name, profile: input.profile ?? 'work', createdAt: deps.now().toISOString() };
+  const notebook: NotebookInfo = { id, name, sections: orderSections(input.sections ?? DEFAULT_SECTIONS), createdAt: deps.now().toISOString() };
   await deps.notebooks.create(notebook);
-  await deps.setUpModules?.(notebook.id, notebook.profile);
+  await deps.setUpModules?.(notebook.id, notebook.sections);
   return ok(notebook);
 };
 
@@ -69,18 +71,23 @@ export const renameNotebook = async (
   return ok({ ...notebook, name: trimmed });
 };
 
-/** Also adds the new profile's starting group kinds; nothing is removed. */
-export const setNotebookProfile = async (
+/**
+ * Replaces the notebook's sections. A section turned on brings its starting group and
+ * relation kinds; one that was already on doesn't, so kinds the user deleted stay deleted.
+ * Data in a section turned off stays stored.
+ */
+export const setNotebookSections = async (
   deps: Pick<NotebookDeps, 'notebooks' | 'setUpModules'>,
   id: string,
-  profile: NotebookProfile
+  sections: readonly ModuleId[]
 ): Promise<Result<NotebookInfo>> => {
   const existing = await deps.notebooks.list();
   const notebook = existing.find((n) => n.id === id);
   if (!notebook) return err(notFound(id, existing));
-  await deps.notebooks.setProfile(id, profile);
-  await deps.setUpModules?.(id, profile);
-  return ok({ ...notebook, profile });
+  const next = orderSections(sections);
+  await deps.notebooks.setSections(id, next);
+  await deps.setUpModules?.(id, next.filter((s) => !notebook.sections.includes(s)));
+  return ok({ ...notebook, sections: next });
 };
 
 export const setDefaultNotebook = async (

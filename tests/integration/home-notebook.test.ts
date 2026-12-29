@@ -14,6 +14,7 @@ import { createCallerFactory } from '../../src/shared/trpc/init';
 import { appRouter } from '../../src/shared/trpc/router';
 import { createNotebookContext } from '../../src/shared/trpc/context.server';
 import { PERSONAL_MODULE } from '../../src/shared/modules/personal';
+import type { ModuleId } from '../../src/shared/modules/types';
 import { listRelationsForEntity } from '../../src/api/relation/operations';
 import { createProject } from '../../src/api/project/operations';
 import { OTHER_NOTEBOOK, TEST_NOTEBOOK } from './test-notebooks';
@@ -162,15 +163,30 @@ describe('groups and modules', () => {
     expect(must(await getPerson(r, sasha.id)).ownedGroups.map((g) => g.name)).toEqual(['Fixit Plumbing']);
   });
 
-  it('refuses what a notebook\'s modules don\'t include', async () => {
-    const caller = async (profile: 'home' | 'work') =>
-      createCallerFactory(appRouter)(await createNotebookContext({ id: OTHER_NOTEBOOK, name: 'Other', profile, createdAt: '' }));
-    const home = await caller('home');
-    await expect(home.goal.create({ title: 'Run a marathon' })).rejects.toThrow(/Goals module/);
+  it('refuses what\'s in a section the notebook has off', async () => {
+    const caller = async (sections: readonly ModuleId[]) =>
+      createCallerFactory(appRouter)(await createNotebookContext({ id: OTHER_NOTEBOOK, name: 'Other', sections, createdAt: '' }));
+    const home = await caller(['projects', 'wiki', 'todos', 'personal']);
+    await expect(home.goal.create({ title: 'Run a marathon' })).rejects.toThrow(/Goals section/);
     const orgPatch = await home.person.create({ name: 'Lee', extensions: { org: { title: 'CTO' } } });
-    expect(!orgPatch.ok && orgPatch.error.message).toContain('Org chart module');
-    const work = await caller('work');
+    expect(!orgPatch.ok && orgPatch.error.message).toContain('Org chart section');
+    const work = await caller(['org', 'projects', 'goals', 'wiki', 'todos']);
     expect((await work.goal.list({})).ok).toBe(true);
+
+    // The calls that take any type refuse the same ones, and search leaves them out.
+    const project = must(await work.project.create({ name: 'Zeppelin refit' }));
+    must(await work.note.add({ entityType: 'PERSON', entityId: must(await work.person.create({ name: 'Ada' })).id, content: 'Zeppelin fan' }));
+    const bare = await caller([]);
+    await expect(bare.project.get({ id: project.id })).rejects.toThrow(/Projects section/);
+    await expect(bare.todo.list({})).rejects.toThrow(/Todos section/);
+    const refused = [
+      await bare.entity.archive({ entityType: 'PROJECT', id: project.id }),
+      await bare.entity.convert({ entityType: 'PROJECT', id: project.id, to: 'PAGE' }),
+      await bare.entity.import({ files: [{ path: 'a.md', text: '# A' }] })
+    ];
+    expect(refused.map((r) => !r.ok && /section, which is off/.test(r.error.message))).toEqual([true, true, true]);
+    const updates = must(await bare.home.updates({}));
+    expect(updates.some((u) => u.kind === 'PROJECT' || u.kind === 'TODO')).toBe(false);
   });
 });
 

@@ -35,7 +35,7 @@
 
   let choice = $state('RELATED:out');
   let options = $state<readonly EntityOption[]>([]);
-  // A home notebook leaves goals and departments out.
+  // Leaves out types in a section that's off.
   const shown = $derived(options.filter((o) => $model.shows(o.scope)));
   let loading = $state(true);
   let loadError = $state('');

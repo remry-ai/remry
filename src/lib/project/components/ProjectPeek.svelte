@@ -18,6 +18,7 @@
   import StatusBadge from '$lib/project/components/StatusBadge.svelte';
   import { docPath } from '$shared/utils/entity';
   import type { GoalSummary } from '$shared/types/goals';
+  import type { NotebookModel } from '$shared/modules/model';
   import { model } from '$lib/stores/notebook-model';
 
   interface Props {
@@ -47,13 +48,13 @@
   let loaded = $state.raw<{ readonly id: string; readonly value: Peeked } | null>(null);
   let failed = $state.raw<{ readonly id: string; readonly message: string } | null>(null);
 
-  const load = async (projectId: string, withGoals: boolean): Promise<Peeked | string> => {
+  const load = async (projectId: string, notebook: NotebookModel): Promise<Peeked | string> => {
     const client = trpc();
     const input = { entityType: 'PROJECT' as const, entityId: projectId };
     const [project, goals, todos, docs] = await Promise.all([
       client.project.get.query({ id: projectId }),
-      withGoals ? client.goal.list.query({ projectId, closed: 'include' }) : null,
-      client.todo.forEntity.query(input),
+      notebook.shows('GOAL') ? client.goal.list.query({ projectId, closed: 'include' }) : null,
+      notebook.shows('TODO') ? client.todo.forEntity.query(input) : [],
       client.doc.list.query(input)
     ]);
     if (!project.ok) return project.error.message;
@@ -71,9 +72,8 @@
   $effect(() => {
     const projectId = id;
     if (popupOpen) return;
-    const withGoals = $model.has('goals');
     let stale = false;
-    load(projectId, withGoals).then(
+    load(projectId, $model).then(
       (result) => {
         if (stale) return;
         if (typeof result === 'string') failed = { id: projectId, message: result };
@@ -147,22 +147,24 @@
       {/if}
     </section>
 
-    <section class="section">
-      <div class="section-header"><h4>Open todos <span class="count">{peeked.todos.length}</span></h4></div>
-      {#if peeked.todos.length > 0}
-        <ul class="list">
-          {#each peeked.todos as todo (todo.id)}
-            <li class="list-row">
-              <StatusDot status={todo.status} />
-              <TodoTitle title={todo.title} truncate onEdit={() => openPopup('todo', { todo: todo.id })} />
-              <PriorityBadge priority={todo.priority} />
-            </li>
-          {/each}
-        </ul>
-      {:else}
-        <EmptyState message="No open todos." />
-      {/if}
-    </section>
+    {#if $model.shows('TODO')}
+      <section class="section">
+        <div class="section-header"><h4>Open todos <span class="count">{peeked.todos.length}</span></h4></div>
+        {#if peeked.todos.length > 0}
+          <ul class="list">
+            {#each peeked.todos as todo (todo.id)}
+              <li class="list-row">
+                <StatusDot status={todo.status} />
+                <TodoTitle title={todo.title} truncate onEdit={() => openPopup('todo', { todo: todo.id })} />
+                <PriorityBadge priority={todo.priority} />
+              </li>
+            {/each}
+          </ul>
+        {:else}
+          <EmptyState message="No open todos." />
+        {/if}
+      </section>
+    {/if}
 
     <section class="section">
       <div class="section-header"><h4>Docs <span class="count">{peeked.docs.length}</span></h4></div>

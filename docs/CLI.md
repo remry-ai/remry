@@ -61,7 +61,7 @@ To retire a notebook, move its folder out of `Notebooks/` yourself.
 | `PERSON` | a name and email; each module adds fields under `extensions` (work: `title`, `leadId`; home: `birthday`, `knownAs`) |
 | `GROUP` | a team, department, family or friend group: its `kind` is one of the notebook's group kinds (`groupKind.list`); a person can be in many, but in only one group of an exclusive kind such as DEPARTMENT |
 | `PROJECT` | free-text `status`, sub-projects via `parentId`, three-point estimates, an owner |
-| `GOAL` | work notebooks only; an owner (none = the whole notebook), `period` like `2026-H2`, `unit`/`baseline`/`target`, sub-goals, check-ins |
+| `GOAL` | with the goals section on; an owner (none = the whole notebook), `period` like `2026-H2`, `unit`/`baseline`/`target`, sub-goals, check-ins |
 | `PAGE` | the wiki: a markdown document, a spreadsheet (`bodyType sheet`), a drawing (`drawing`) or a checklist (`checklist`), in a page tree via `parentId` |
 
 Notes, docs, todos, links, tags, comments and emoji attach to any of these through `entityType` +
@@ -102,7 +102,7 @@ remry goal.addProject --goalId <goal> --projectId <project>
 ```
 
 **Relations.** `relation.add` links any two entities (people, groups, projects, goals,
-pages, docs, notes and todos) as RELATED or DEPENDS_ON (and, between two people in a home notebook, partner, parent, sibling or friend):
+pages, docs, notes and todos) as RELATED or DEPENDS_ON (and, between two people with the personal section on, partner, parent, sibling or friend):
 
 ```bash
 remry relation.add --fromType GROUP --fromId <platform> --toType PAGE --toId <datadog> \

@@ -7,14 +7,15 @@ import { error } from '@sveltejs/kit';
 export const load: PageServerLoad = async ({ fetch, params, locals }) => {
   const client = trpc(fetch);
   const owner = { ownerType: 'GROUP', ownerId: params.id } as const;
-  const withGoals = notebookModel(locals.notebook.profile).shows('GOAL');
+  // A section that's off refuses its calls, and a refused call throws.
+  const model = notebookModel(locals.notebook.sections);
   const [result, kinds, allPersons, ownedGoals, ownedProjects, assets] = await Promise.all([
     client.group.get.query({ id: params.id }),
     client.groupKind.list.query(),
     client.person.list.query(),
-    withGoals ? client.goal.list.query({ ...owner, closed: 'include' }) : null,
-    client.project.list.query({ ...owner, closed: 'include' }),
-    loadEntityAssets(client, 'GROUP', params.id)
+    model.shows('GOAL') ? client.goal.list.query({ ...owner, closed: 'include' }) : null,
+    model.shows('PROJECT') ? client.project.list.query({ ...owner, closed: 'include' }) : null,
+    loadEntityAssets(client, 'GROUP', params.id, model.shows('TODO'))
   ]);
   if (!result.ok) throw error(404, 'Group not found');
   return {
@@ -22,7 +23,7 @@ export const load: PageServerLoad = async ({ fetch, params, locals }) => {
     kinds: kinds.ok ? kinds.value : [],
     allPersons: allPersons.ok ? allPersons.value : [],
     ownedGoals: ownedGoals?.ok ? ownedGoals.value : [],
-    ownedProjects: ownedProjects.ok ? ownedProjects.value : [],
+    ownedProjects: ownedProjects?.ok ? ownedProjects.value : [],
     ...assets
   };
 };

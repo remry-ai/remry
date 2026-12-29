@@ -36,7 +36,7 @@
     { id: 'people', name: 'Org chart' },
     { id: 'work', name: 'Owned work' }
   ];
-  const isWork = $derived(page.url.searchParams.get('view') === 'work');
+  const isWork = $derived(data.hasWork && page.url.searchParams.get('view') === 'work');
 
   // Department and team names per person, shown as chips on tree rows.
   const groupsByPerson = $derived.by(() => {
@@ -186,7 +186,7 @@
   </PageHeader>
 
   {#snippet viewToggle()}
-    <ParamToggle param="view" options={VIEW_OPTIONS} defaultValue="people" ariaLabel="View" />
+    {#if data.hasWork}<ParamToggle param="view" options={VIEW_OPTIONS} defaultValue="people" ariaLabel="View" />{/if}
   {/snippet}
 
   {#if isWork}

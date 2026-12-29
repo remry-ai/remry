@@ -4,6 +4,7 @@ import type { ModuleDefinition } from './types';
 export const PERSONAL_MODULE: ModuleDefinition = {
   id: 'personal',
   name: 'Personal',
+  hint: 'Birthdays, how you know people, families and friends, services, and family relations.',
   groupKinds: [
     { key: 'FAMILY', name: 'Family', plural: 'Families', exclusive: false, external: false },
     { key: 'FRIENDS', name: 'Friends', plural: 'Friend groups', exclusive: false, external: false },

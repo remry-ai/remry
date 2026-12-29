@@ -15,7 +15,7 @@ export const load: PageServerLoad = async ({ fetch, url, locals }) => {
     url.searchParams.get('view') === 'map' ? client.project.dependencies.query({ archived }) : null
   ]);
   const deps = dependencies?.ok ? dependencies.value : null;
-  // A home notebook has no goals, so its map shows only project dependencies.
-  const showGoals = notebookModel(locals.notebook.profile).shows('GOAL');
+  // With goals off, the map shows only project dependencies.
+  const showGoals = notebookModel(locals.notebook.sections).shows('GOAL');
   return { projects, ownerOptions, dependencies: deps && !showGoals ? { ...deps, goals: [], goalLinks: [] } : deps };
 };

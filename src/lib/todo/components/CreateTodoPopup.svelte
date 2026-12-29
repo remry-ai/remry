@@ -4,6 +4,7 @@
   import Popup from '$lib/common/Popup.svelte';
   import TodoForm from './TodoForm.svelte';
   import { closePopup } from '$lib/ui/popup-url';
+  import { model } from '$lib/stores/notebook-model';
   import { parseEntityPath } from '$shared/utils/entity';
   import type { EntityType } from '../utils';
 
@@ -22,6 +23,7 @@
   const done = () => closePopup({ invalidate: true, clear: ['todo'] });
 </script>
 
+{#if $model.shows('TODO')}
 <Popup id="todo" title={editId ? 'Edit todo' : 'New todo'} clearParams={['todo']}>
   {#if isOpen}
     {#key editId}
@@ -35,3 +37,4 @@
     {/key}
   {/if}
 </Popup>
+{/if}

@@ -7,6 +7,7 @@
   import CopyLinkButton from '$lib/ui/CopyLinkButton.svelte';
   import type { NotebookInfo, NotebookSummary } from '$shared/types/notebook';
   import { notebookModel } from '$shared/modules/model';
+  import { DEFAULT_SECTIONS } from '$shared/modules/sections';
   import {
     activeDrawer, leftDocked, leftDrawer, leftFloating, panelWidth, rightDocked, rightFloating as rightFloatingStore, sidebarWidth,
   } from '$lib/stores/drawers';
@@ -32,9 +33,9 @@
     readonly exact?: boolean;
   }
 
-  // The notebook's modules decide the nav: the org module's Org Map stands in for People and Groups.
+  // The notebook's sections decide the nav: the org chart's Org Map stands in for People and Groups.
   const LINKS: readonly NavLink[] = $derived(
-    notebookModel(notebook?.profile ?? 'work').nav.map((item) => ({ href: item.href, label: item.label, exact: item.href === '/app' }))
+    notebookModel(notebook?.sections ?? DEFAULT_SECTIONS).nav.map((item) => ({ href: item.href, label: item.label, exact: item.href === '/app' }))
   );
 
   const isActive = (link: NavLink, pathname: string): boolean =>

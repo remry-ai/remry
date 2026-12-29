@@ -3,11 +3,11 @@
 // procedures stay for the app, and are left out of the CLI and MCP (cli/api.ts).
 
 import { z } from 'zod';
-import { ARCHIVABLE_TYPES, ENTITY_TYPES, OWNER_TYPES } from '$shared/types/enums';
+import { ARCHIVABLE_TYPES, ENTITY_TYPES, OWNER_TYPES, type EntityType } from '$shared/types/enums';
 import { router, procedure } from '$shared/trpc/init';
 import type { Registry } from '$shared/registry';
-import { notInModelMessage } from '$shared/modules/model';
-import { err, type Result } from '$shared/utils/result';
+import { notInModelMessage, type NotebookModel } from '$shared/modules/model';
+import { err, type Err, type Result } from '$shared/utils/result';
 import { setArchived } from '$api/_archive';
 import { deletePerson } from '$api/person/operations';
 import { deleteGroup } from '$api/group/operations';
@@ -24,6 +24,7 @@ import { PREVIEWABLE_TYPES } from '$shared/types/delete-preview';
 import { EXPORT_ROOT_TYPES } from '$shared/types/export-tree';
 import { exportTree } from './export-tree';
 import { importMarkdown, previewImport } from '$api/import/operations';
+import type { ImportFile } from '$api/import/plan';
 import { importInput, importPreviewInput, requestFiles } from '$api/import/routes-input';
 import { countDrawings } from '$api/_license';
 import { canAddDrawing, drawingLimitMessage, isProActive } from '$shared/types/license';
@@ -44,8 +45,29 @@ const DELETERS: Readonly<Record<DeletableType, (reg: Registry, id: string) => Pr
   LINK: removeLink
 };
 
-/** The per-type procedure an entity type's writes belong to, for the module gate (goal.* in a home notebook). */
+/** The per-type procedure an entity type's writes belong to, for the module gate (goal.* with goals off). */
 const ownPath = (entityType: string): string => `${entityType.toLowerCase()}.delete`;
+
+/** Refuses writes to entity types in a section the notebook has off, with what to do instead. */
+const checkShown = (model: NotebookModel, types: readonly EntityType[]): Err | null => {
+  for (const type of types) {
+    const owner = model.typeOwner(type);
+    if (owner) return err(new Error(notInModelMessage(model, owner, type)));
+  }
+  return null;
+};
+
+/** The pages and projects an import would make need their sections on. */
+const checkImport = async (ctx: { readonly reg: Registry; readonly model: NotebookModel }, files: readonly ImportFile[]): Promise<Err | null> => {
+  if (ctx.model.shows('PAGE') && ctx.model.shows('PROJECT')) return null;
+  const preview = await previewImport(ctx.reg, files);
+  if (!preview.ok) return preview;
+  // A doc with nothing to hang on becomes a page.
+  return checkShown(ctx.model, [
+    ...(preview.value.counts.PROJECT > 0 ? ['PROJECT' as const] : []),
+    ...(preview.value.counts.PAGE > 0 ? ['PAGE' as const] : [])
+  ]);
+};
 
 export const entityRouter = router({
   // Archived: leaves lists and the home page, keeps its history, and it and what's
@@ -80,7 +102,7 @@ export const entityRouter = router({
       ownerId: z.string().optional(),
       allowDuplicate: z.boolean().optional().describe('To PROJECT: create it even though a project has its name')
     }))
-    .mutation(({ ctx, input }) => convertEntity(ctx.reg, input)),
+    .mutation(({ ctx, input }) => checkShown(ctx.model, [input.entityType, input.to]) ?? convertEntity(ctx.reg, input)),
 
   // What a delete takes with it, for the app's confirmation (app-only: Claude reads search.recall).
   deletePreview: procedure
@@ -102,7 +124,7 @@ export const entityRouter = router({
     .mutation(async ({ ctx, input }) => {
       const files = requestFiles(input);
       if (!files.ok) return files;
-      return previewImport(ctx.reg, files.value);
+      return (await checkImport(ctx, files.value)) ?? previewImport(ctx.reg, files.value);
     }),
 
   // Makes pages, projects and docs from markdown (a Remry markdown export or any .md files),
@@ -113,6 +135,8 @@ export const entityRouter = router({
     .mutation(async ({ ctx, input }) => {
       const files = requestFiles(input);
       if (!files.ok) return files;
+      const refused = await checkImport(ctx, files.value);
+      if (refused) return refused;
       return importMarkdown(ctx.reg, {
         files: files.value,
         under: input.underType && input.underId ? { type: input.underType, id: input.underId } : null,

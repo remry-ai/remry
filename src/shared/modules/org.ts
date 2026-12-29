@@ -4,6 +4,7 @@ import type { ModuleDefinition } from './types';
 export const ORG_MODULE: ModuleDefinition = {
   id: 'org',
   name: 'Org chart',
+  hint: 'Titles and leads, teams and departments, vendors and clients, and the org map in place of People and Groups.',
   groupKinds: [
     { key: 'TEAM', name: 'Team', plural: 'Teams', exclusive: false, external: false },
     { key: 'DEPARTMENT', name: 'Department', plural: 'Departments', exclusive: true, external: false },

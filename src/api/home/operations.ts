@@ -3,6 +3,8 @@ import { ok, type Result } from '$shared/utils';
 import type { EntityType, TodoRecurrence, TodoStatus } from '$shared/types/enums';
 import type { HomeTodoPage, HomeTodoSort, RecentUpdate, UpdateKind } from '$shared/types/home';
 import { docPath, entityPath } from '$shared/utils/entity';
+import { notebookModel, type NotebookModel } from '$shared/modules/model';
+import { MODULE_IDS } from '$shared/modules/types';
 import { ENTITY_DESCRIPTORS } from '$shared/entities/descriptors';
 import { resolveEntityLabels } from '$api/_entity-labels';
 import { loadArchivedIds, notAttachedToArchived } from '$api/_archive';
@@ -120,26 +122,31 @@ export const listOpenTodos = async (
   });
 };
 
+/** Every section on, for callers without a notebook's model. */
+const EVERYTHING = notebookModel(MODULE_IDS);
+
 export const listRecentUpdates = async (
   reg: Pick<Registry, 'prisma'>,
-  limit = 30
+  limit = 30,
+  /** Leaves out what's in, or attached to, a section the notebook has off. */
+  model: Pick<NotebookModel, 'shows' | 'entityTypes'> = EVERYTHING
 ): Promise<Result<readonly RecentUpdate[]>> => {
   const recent = { orderBy: { updatedAt: 'desc' as const }, take: limit };
   const p = reg.prisma;
   // Archived entities, and what's attached to them, stay out of the feed.
   const active = { ...recent, where: { archivedAt: null } };
-  const attached = notAttachedToArchived(await loadArchivedIds(reg));
+  const attached = { AND: [notAttachedToArchived(await loadArchivedIds(reg)), { entityType: { in: [...model.entityTypes] } }] };
 
   // People and notes about people are left out: the feed is for everything else.
   const titled = { ...active, select: { id: true, title: true, createdAt: true, updatedAt: true } };
   const [groups, projects, goals, pages, docs, notes, todos] = await Promise.all([
     p.group.findMany(active),
-    p.project.findMany(active),
-    p.goal.findMany(titled),
-    p.page.findMany(titled),
+    model.shows('PROJECT') ? p.project.findMany(active) : [],
+    model.shows('GOAL') ? p.goal.findMany(titled) : [],
+    model.shows('PAGE') ? p.page.findMany(titled) : [],
     p.doc.findMany({ ...recent, where: attached, select: { id: true, title: true, entityType: true, entityId: true, createdAt: true, updatedAt: true } }),
     p.note.findMany({ ...recent, where: { entityType: { not: 'PERSON' }, ...attached } }),
-    p.todo.findMany({ ...recent, where: attached })
+    model.shows('TODO') ? p.todo.findMany({ ...recent, where: attached }) : []
   ]);
 
   const parentOf = (x: { entityType: string; entityId: string }) => ({

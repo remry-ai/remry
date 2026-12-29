@@ -9,6 +9,7 @@ import { mkdir, open, readdir, rename, rm, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import { createClient } from '@libsql/client';
 import { settings as appSettings, type ServerSettings } from '$shared/settings/server/index.server';
+import { DEFAULT_SECTIONS } from '$shared/modules/sections';
 import {
   backupsDir,
   backupsRoot,
@@ -79,7 +80,7 @@ const applyStep = async (s: ServerSettings, store: NotebookStore, step: LayoutSt
   const id = LEGACY_NOTEBOOK.id;
   switch (step.kind) {
     case 'create-notebook':
-      await store.create({ id: step.id, name: step.name, profile: 'work', createdAt: now().toISOString() });
+      await store.create({ id: step.id, name: step.name, sections: DEFAULT_SECTIONS, createdAt: now().toISOString() });
       return;
     case 'move-database': {
       const from = legacyDatabasePath(s);

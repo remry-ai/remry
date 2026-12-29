@@ -92,7 +92,7 @@
   let inputEl = $state<HTMLInputElement | null>(null);
   let polling: AbortController | null = null;
 
-  // Types the notebook doesn't have (goals in a home notebook) are left out of the finder.
+  // Types the notebook doesn't have (a section that's off) are left out of the finder.
   const entries: readonly FinderEntry[] = $derived(
     entities.filter((e) => $model.shows(e.scope)).map((e) => ({
       ...e,
@@ -101,7 +101,7 @@
     }))
   );
 
-  // The types this notebook has (no goals in a home notebook).
+  // The types this notebook has (none in a section that's off).
   const available = $derived(
     FINDER_SCOPES.filter((s) => $model.shows(s.type)).concat($model.shows('GROUP') ? groupKindScopes(groupKinds) : [])
   );

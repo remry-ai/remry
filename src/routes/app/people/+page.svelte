@@ -28,7 +28,7 @@
 
   const handleCreated = () => closePopup({ invalidate: true });
 
-  // A home notebook opens on the graph (centred on you), a work notebook on the table.
+  // Which one it opens on follows the notebook's sections (people-view.ts).
   const VIEW_OPTIONS = [
     { id: 'graph', name: 'Graph' },
     { id: 'table', name: 'Table' }

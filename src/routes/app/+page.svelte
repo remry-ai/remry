@@ -11,8 +11,8 @@
 <svelte:head><title>Home</title></svelte:head>
 
 <div class="page">
-  <div class="home-grid">
-    <HomeTodos todos={data.todos.items} total={data.todos.total} page={data.todoPage} pageSize={data.todoPageSize} sort={data.todoSort} />
+  <div class="home-grid" class:single={!data.todos && !data.birthdays}>
+    {#if data.todos}<HomeTodos todos={data.todos.items} total={data.todos.total} page={data.todoPage} pageSize={data.todoPageSize} sort={data.todoSort} />{/if}
     <div class="side"><RecentUpdates updates={data.updates} /></div>
     {#if data.birthdays}<UpcomingBirthdays birthdays={data.birthdays} />{/if}
   </div>
@@ -35,6 +35,11 @@
       grid-template-columns: minmax(0, 1fr);
       grid-template-rows: none;
     }
+  }
+  // Nothing for the left column: the updates take the width.
+  .single {
+    grid-template-columns: minmax(0, 1fr);
+    .side { grid-column: auto; }
   }
   .side {
     grid-column: 2;

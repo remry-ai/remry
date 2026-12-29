@@ -1,5 +1,5 @@
 <script lang="ts">
-  // A home notebook's birthdays in the next month, soonest first.
+  // Birthdays (the personal section) in the next month, soonest first.
   import EntityRow from '$lib/ui/EntityRow.svelte';
   import EmptyState from '$lib/ui/EmptyState.svelte';
   import { formatBirthday } from '$shared/utils/birthday';

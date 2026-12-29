@@ -1,4 +1,5 @@
 import type { PageServerLoad } from './$types';
+import { notebookModel } from '$shared/modules/model';
 import { getReadyRegistry } from '$shared/db/bootstrap.server';
 import { listGroupsWithMembers } from '$api/group/operations';
 import { listGroupKinds } from '$api/group-kind/operations';
@@ -12,7 +13,10 @@ import { listProjectDependencies } from '$api/project/dependencies';
 // clients) with their contacts, and in the Work view who owns which projects and goals.
 export const load: PageServerLoad = async ({ locals, url }) => {
   const reg = await getReadyRegistry(locals.notebook.id);
-  const isWork = url.searchParams.get('view') === 'work';
+  const model = notebookModel(locals.notebook.sections);
+  // The Work view needs something to own: projects or goals.
+  const hasWork = model.shows('PROJECT') || model.shows('GOAL');
+  const isWork = hasWork && url.searchParams.get('view') === 'work';
 
   const [kindsResult, groupsResult, personsResult, projectsResult, goalsResult, dependenciesResult] = await Promise.all([
     listGroupKinds(reg),
@@ -35,7 +39,13 @@ export const load: PageServerLoad = async ({ locals, url }) => {
   const memberships = groups.map((g) => ({ external: g.external, members: g.members }));
   const work = projectsResult?.ok && goalsResult?.ok && dependenciesResult?.ok
     // The lists leave closed work (done, abandoned, dropped) out: the map shows what's under way.
-    ? { projects: projectsResult.value, goals: goalsResult.value, dependencies: dependenciesResult.value, teams, departments }
+    ? {
+        projects: model.shows('PROJECT') ? projectsResult.value : [],
+        goals: model.shows('GOAL') ? goalsResult.value : [],
+        dependencies: dependenciesResult.value,
+        teams,
+        departments
+      }
     : null;
 
   // The org tree reads each person's lead from the org module's data.
@@ -49,5 +59,5 @@ export const load: PageServerLoad = async ({ locals, url }) => {
     leadName: p.extensions.org?.leadName ?? null
   }));
 
-  return { kinds, departments, teams, outside, memberships, persons, work };
+  return { kinds, departments, teams, outside, memberships, persons, work, hasWork };
 };

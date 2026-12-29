@@ -1,4 +1,6 @@
 <script lang="ts">
+  import type { NotebookModel } from '$shared/modules/model';
+  import { model } from '$lib/stores/notebook-model';
   import { BODY_LABELS } from '$shared/types/body-types';
   // A goal's summary in a side peek: status, owner, period, progress, the latest
   // check-ins, linked projects, sub-goals, open todos and docs. Read-only; Open
@@ -52,12 +54,12 @@
   let loaded = $state.raw<{ readonly id: string; readonly value: Peeked } | null>(null);
   let failed = $state.raw<{ readonly id: string; readonly message: string } | null>(null);
 
-  const load = async (goalId: string): Promise<Peeked | string> => {
+  const load = async (goalId: string, notebook: NotebookModel): Promise<Peeked | string> => {
     const client = trpc();
     const input = { entityType: 'GOAL' as const, entityId: goalId };
     const [goal, todos, docs] = await Promise.all([
       client.goal.get.query({ id: goalId }),
-      client.todo.forEntity.query(input),
+      notebook.shows('TODO') ? client.todo.forEntity.query(input) : [],
       client.doc.list.query(input)
     ]);
     if (!goal.ok) return goal.error.message;
@@ -74,7 +76,7 @@
     const goalId = id;
     if (popupOpen) return;
     let stale = false;
-    load(goalId).then(
+    load(goalId, $model).then(
       (result) => {
         if (stale) return;
         if (typeof result === 'string') failed = { id: goalId, message: result };
@@ -156,20 +158,22 @@
       {/if}
     </section>
 
-    <section class="section">
-      <div class="section-header"><h4>Projects <span class="count">{goal.projects.length}</span></h4></div>
-      {#if goal.projects.length > 0}
-        <ul class="list">
-          {#each goal.projects as project (project.id)}
-            <EntityRow href={project.path} label={project.name}>
-              <StatusBadge status={project.status} />
-            </EntityRow>
-          {/each}
-        </ul>
-      {:else}
-        <EmptyState message="No projects deliver this goal." />
-      {/if}
-    </section>
+    {#if $model.shows('PROJECT')}
+      <section class="section">
+        <div class="section-header"><h4>Projects <span class="count">{goal.projects.length}</span></h4></div>
+        {#if goal.projects.length > 0}
+          <ul class="list">
+            {#each goal.projects as project (project.id)}
+              <EntityRow href={project.path} label={project.name}>
+                <StatusBadge status={project.status} />
+              </EntityRow>
+            {/each}
+          </ul>
+        {:else}
+          <EmptyState message="No projects deliver this goal." />
+        {/if}
+      </section>
+    {/if}
 
     {#if goal.children.length > 0}
       <section class="section">
@@ -179,22 +183,24 @@
       </section>
     {/if}
 
-    <section class="section">
-      <div class="section-header"><h4>Open todos <span class="count">{peeked.todos.length}</span></h4></div>
-      {#if peeked.todos.length > 0}
-        <ul class="list">
-          {#each peeked.todos as todo (todo.id)}
-            <li class="list-row">
-              <StatusDot status={todo.status} />
-              <TodoTitle title={todo.title} truncate onEdit={() => openPopup('todo', { todo: todo.id })} />
-              <PriorityBadge priority={todo.priority} />
-            </li>
-          {/each}
-        </ul>
-      {:else}
-        <EmptyState message="No open todos." />
-      {/if}
-    </section>
+    {#if $model.shows('TODO')}
+      <section class="section">
+        <div class="section-header"><h4>Open todos <span class="count">{peeked.todos.length}</span></h4></div>
+        {#if peeked.todos.length > 0}
+          <ul class="list">
+            {#each peeked.todos as todo (todo.id)}
+              <li class="list-row">
+                <StatusDot status={todo.status} />
+                <TodoTitle title={todo.title} truncate onEdit={() => openPopup('todo', { todo: todo.id })} />
+                <PriorityBadge priority={todo.priority} />
+              </li>
+            {/each}
+          </ul>
+        {:else}
+          <EmptyState message="No open todos." />
+        {/if}
+      </section>
+    {/if}
 
     <section class="section">
       <div class="section-header"><h4>Docs <span class="count">{peeked.docs.length}</span></h4></div>

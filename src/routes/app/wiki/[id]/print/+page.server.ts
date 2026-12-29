@@ -1,10 +1,13 @@
 import type { PageServerLoad } from './$types';
 import { error } from '@sveltejs/kit';
+import { requireRoute } from '$lib/modules/guard';
 import { trpc } from '$shared/trpc/client';
 import { exportFormatOf, printBrandingChoice } from '$lib/doc/print-options';
 import { isProActive, NO_LICENSE } from '$shared/types/license';
 
-export const load: PageServerLoad = async ({ params, url, fetch }) => {
+export const load: PageServerLoad = async ({ params, url, fetch, locals }) => {
+  // Print pages skip the /app layout, which guards the rest.
+  requireRoute(locals.notebook, url.pathname);
   const client = trpc(fetch);
   const [page, brandings, license] = await Promise.all([
     client.page.get.query({ id: params.id }),

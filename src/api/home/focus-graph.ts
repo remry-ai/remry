@@ -194,15 +194,15 @@ const structuralLinks = async (
   }
 };
 
-/** The most recently updated active project, goal or group (a goal only when the notebook has goals). */
+/** The most recently updated active project, goal or group (of the types the notebook shows). */
 const defaultFocus = async (
   reg: Pick<Registry, 'prisma'>,
-  withGoals: boolean
+  model: NotebookModel
 ): Promise<{ readonly type: FocusType; readonly id: string } | null> => {
   const latest = { where: { archivedAt: null }, orderBy: { updatedAt: 'desc' as const }, select: { id: true, updatedAt: true } };
   const [project, goal, group] = await Promise.all([
-    reg.prisma.project.findFirst(latest),
-    withGoals ? reg.prisma.goal.findFirst(latest) : Promise.resolve(null),
+    model.shows('PROJECT') ? reg.prisma.project.findFirst(latest) : null,
+    model.shows('GOAL') ? reg.prisma.goal.findFirst(latest) : null,
     reg.prisma.group.findFirst(latest)
   ]);
   const candidates = [
@@ -243,13 +243,13 @@ const loadLinks = async (
   ));
 };
 
-/** The notebook's model decides which types show (no goals in a home notebook) and which modules add links. */
+/** The notebook's model decides which types show (none in a section that's off) and which modules add links. */
 export const getFocusGraph = async (
   reg: Pick<Registry, 'prisma'>,
   model: NotebookModel,
   requested?: { readonly type: FocusType; readonly id: string }
 ): Promise<Result<FocusGraph>> => {
-  const target = requested ?? (await defaultFocus(reg, model.shows('GOAL')));
+  const target = requested ?? (await defaultFocus(reg, model));
   if (!target) return ok({ focus: null, groups: [], branches: {} });
 
   const label = await resolveEntityLabel(reg, target.type, target.id);

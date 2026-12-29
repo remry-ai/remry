@@ -2,6 +2,8 @@
   // A wiki page in a side peek: its parent, content (BodyPreview, as a doc's peek shows it),
   // sub-pages and open todos. Read-only, except a drawing (not archived), whose zoomed picture
   // has a pencil that opens the editor; Open goes to the full page, and a sub-page opens in the peek.
+  import type { NotebookModel } from '$shared/modules/model';
+  import { model } from '$lib/stores/notebook-model';
   import { page } from '$app/state';
   import { invalidateAll } from '$app/navigation';
   import { trpc } from '$shared/trpc/client';
@@ -38,11 +40,11 @@
   let loaded = $state.raw<{ readonly id: string; readonly value: Peeked } | null>(null);
   let failed = $state.raw<{ readonly id: string; readonly message: string } | null>(null);
 
-  const load = async (pageId: string): Promise<Peeked | string> => {
+  const load = async (pageId: string, notebook: NotebookModel): Promise<Peeked | string> => {
     const client = trpc();
     const [result, todos] = await Promise.all([
       client.page.get.query({ id: pageId }),
-      client.todo.forEntity.query({ entityType: 'PAGE', entityId: pageId })
+      notebook.shows('TODO') ? client.todo.forEntity.query({ entityType: 'PAGE', entityId: pageId }) : []
     ]);
     if (!result.ok) return result.error.message;
     return {
@@ -61,7 +63,7 @@
     const pageId = id;
     if (popupOpen) return;
     let stale = false;
-    load(pageId).then(
+    load(pageId, $model).then(
       (result) => {
         if (stale) return;
         if (typeof result === 'string') failed = { id: pageId, message: result };
@@ -123,22 +125,24 @@
       {/if}
     </section>
 
-    <section class="section">
-      <div class="section-header"><h4>Open todos <span class="count">{peeked.todos.length}</span></h4></div>
-      {#if peeked.todos.length > 0}
-        <ul class="list">
-          {#each peeked.todos as todo (todo.id)}
-            <li class="list-row">
-              <StatusDot status={todo.status} />
-              <TodoTitle title={todo.title} truncate onEdit={() => openPopup('todo', { todo: todo.id })} />
-              <PriorityBadge priority={todo.priority} />
-            </li>
-          {/each}
-        </ul>
-      {:else}
-        <EmptyState message="No open todos." />
-      {/if}
-    </section>
+    {#if $model.shows('TODO')}
+      <section class="section">
+        <div class="section-header"><h4>Open todos <span class="count">{peeked.todos.length}</span></h4></div>
+        {#if peeked.todos.length > 0}
+          <ul class="list">
+            {#each peeked.todos as todo (todo.id)}
+              <li class="list-row">
+                <StatusDot status={todo.status} />
+                <TodoTitle title={todo.title} truncate onEdit={() => openPopup('todo', { todo: todo.id })} />
+                <PriorityBadge priority={todo.priority} />
+              </li>
+            {/each}
+          </ul>
+        {:else}
+          <EmptyState message="No open todos." />
+        {/if}
+      </section>
+    {/if}
   {:else}
     <EmptyState message="Loading…" />
   {/if}

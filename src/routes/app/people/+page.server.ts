@@ -1,5 +1,6 @@
 import type { PageServerLoad } from './$types';
 import { trpc } from '$shared/trpc/client';
+import { notebookModel } from '$shared/modules/model';
 import { parseArchiveFilter } from '$shared/utils/archive';
 import { FOCUS_TYPES } from '$shared/types/home';
 import { parseTypedIdValue } from '$shared/utils/entity';
@@ -7,8 +8,8 @@ import { defaultPeopleFocus, defaultPeopleView, parsePeopleView } from '$lib/per
 
 export const load: PageServerLoad = async ({ fetch, url, locals }) => {
   const client = trpc(fetch);
-  const profile = locals.notebook.profile;
-  const view = parsePeopleView(url.searchParams.get('view'), profile);
+  const model = notebookModel(locals.notebook.sections);
+  const view = parsePeopleView(url.searchParams.get('view'), model);
   const persons = await client.person.list.query({ archived: parseArchiveFilter(url.searchParams.get('archived')) });
 
   // The graph centres on `?focus=` (a click moves it), else on me, else the first person.
@@ -20,7 +21,7 @@ export const load: PageServerLoad = async ({ fetch, url, locals }) => {
   return {
     persons,
     view,
-    defaultView: defaultPeopleView(profile),
+    defaultView: defaultPeopleView(model),
     graph: graph?.ok ? graph.value : null
   };
 };

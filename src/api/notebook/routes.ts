@@ -1,45 +1,49 @@
 import { z } from 'zod';
 import { router, procedure } from '$shared/trpc/init';
-import { NOTEBOOK_PROFILES } from '$shared/types/notebook';
 import { getReadyRegistry } from '$shared/db/bootstrap.server';
-import type { NotebookProfile } from '$shared/types/notebook';
 import { notebookModel } from '$shared/modules/model';
+import { MODULE_IDS, type ModuleId } from '$shared/modules/types';
 import { seedGroupKinds } from '$api/group-kind/operations';
 import { seedPersonRelationKinds } from '$api/person-relation-kind/operations';
-import { createNotebook, listNotebooks, renameNotebook, setDefaultNotebook, setNotebookProfile } from './operations';
+import { createNotebook, listNotebooks, renameNotebook, setDefaultNotebook, setNotebookSections } from './operations';
 
-/** The group and relation kinds a profile's modules bring. */
-const setUpModules = async (notebookId: string, profile: NotebookProfile): Promise<void> => {
+/**
+ * The switchable sections. People and groups are always on, since the rest is owned by them.
+ * org: titles, leads, teams and departments, vendors and clients. personal: birthdays and family.
+ */
+const sectionsInput = z.array(z.enum(MODULE_IDS));
+
+/** The group and relation kinds the sections just turned on bring. */
+const setUpModules = async (notebookId: string, added: readonly ModuleId[]): Promise<void> => {
+  if (added.length === 0) return;
   const reg = await getReadyRegistry(notebookId);
-  const model = notebookModel(profile);
+  const model = notebookModel(added);
   await seedGroupKinds(reg, model.groupKinds);
   await seedPersonRelationKinds(reg, model.personRelationKinds);
 };
 
 export const notebookRouter = router({
   list: procedure
-    .meta({ description: 'Lists the user\'s notebooks (id, name, profile) and which is the default. Call it first.' })
+    .meta({ description: 'Lists the user\'s notebooks (id, name, sections) and which is the default. Call it first.' })
     .query(({ ctx }) => listNotebooks(ctx, ctx.notebook.id)),
 
   create: procedure
-    .meta({ description: 'Creates a notebook: a separate database with its own people, projects and files. profile picks its modules (work or home). Leave id out: it\'s made from the name, with -2, -3… if taken.' })
+    .meta({ description: 'Creates a notebook: a separate database with its own people, projects and files. sections picks what it has on (without it: org, projects, goals, wiki, todos). Leave id out: it\'s made from the name, with -2, -3… if taken.' })
     .input(z.object({
       name: z.string().trim().min(1).max(100),
       id: z.string().max(40).optional(),
-      // work: the org chart and goals, with Team and Department groups.
-      // home: personal life (birthdays, family relations), with Family and Friends groups.
-      profile: z.enum(NOTEBOOK_PROFILES).default('work')
+      sections: sectionsInput.optional()
     }))
     .mutation(({ ctx, input }) =>
       createNotebook({ notebooks: ctx.notebooks, now: ctx.reg.now, setUpModules }, input)),
 
-  setProfile: procedure
-    .meta({ description: 'Changes a notebook\'s profile (work or home), and so which modules it has. Data from a module it no longer has stays stored.' })
+  setSections: procedure
+    .meta({ description: 'Sets which sections a notebook has on: the whole list, so include the ones to keep. Data in a section turned off stays stored, and comes back with it.' })
     .input(z.object({
       id: z.string(),
-      profile: z.enum(NOTEBOOK_PROFILES)
+      sections: sectionsInput
     }))
-    .mutation(({ ctx, input }) => setNotebookProfile({ notebooks: ctx.notebooks, setUpModules }, input.id, input.profile)),
+    .mutation(({ ctx, input }) => setNotebookSections({ notebooks: ctx.notebooks, setUpModules }, input.id, input.sections)),
 
   rename: procedure
     .meta({ description: 'Renames a notebook. Its id stays the same.' })

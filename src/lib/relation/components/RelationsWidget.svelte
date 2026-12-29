@@ -50,7 +50,7 @@
   const EDIT_POPUP = 'relation';
   const EDIT_PARAM = 'relation';
 
-  // A home notebook leaves out links to goals and departments.
+  // Leaves out links into a section that's off.
   const groups = $derived(
     allGroups
       .map((group) => ({ ...group, items: group.items.filter((item) => $model.shows(item.other.entityType)) }))

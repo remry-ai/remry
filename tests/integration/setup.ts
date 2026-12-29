@@ -3,6 +3,7 @@
 // database, adds an empty second notebook, and seeds the first (three people
 // and a SOFTWARE page kind for the wiki tests).
 
+import { DEFAULT_SECTIONS } from '../../src/shared/modules/sections';
 import { rmSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { beforeAll, afterAll } from 'vitest';
@@ -22,7 +23,7 @@ beforeAll(async () => {
   }
   rmSync(settings.dataDir, { recursive: true, force: true });
   await ensureDatabase(TEST_NOTEBOOK);
-  await getNotebookStore().create({ id: OTHER_NOTEBOOK, name: 'Other', profile: 'work', createdAt: new Date().toISOString() });
+  await getNotebookStore().create({ id: OTHER_NOTEBOOK, name: 'Other', sections: DEFAULT_SECTIONS, createdAt: new Date().toISOString() });
 
   await getRegistry(TEST_NOTEBOOK).prisma.person.createMany({
     data: [

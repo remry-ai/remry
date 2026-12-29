@@ -1,5 +1,5 @@
 // Notebooks on disk: a folder per notebook under <data dir>/Notebooks with a
-// notebook.json (name, profile, createdAt), and the default notebook in <data dir>/settings.json.
+// notebook.json (name, sections, createdAt), and the default notebook in <data dir>/settings.json.
 // Raw storage only; validation and messages live in $api/notebook/operations.
 
 import { existsSync } from 'node:fs';
@@ -8,7 +8,9 @@ import { join } from 'node:path';
 import { settings as appSettings, type ServerSettings } from '$shared/settings/server/index.server';
 import { notebookDir, notebooksDir } from '$shared/settings/server/paths';
 import { readRootSettings, updateRootSettings } from '$shared/settings/server/root-settings.server';
-import { NOTEBOOK_PROFILES, type NotebookInfo, type NotebookProfile } from '$shared/types/notebook';
+import { readSections } from '$shared/modules/sections';
+import type { ModuleId } from '$shared/modules/types';
+import type { NotebookInfo } from '$shared/types/notebook';
 import { isNotebookId } from './id';
 
 export interface NotebookStore {
@@ -17,7 +19,7 @@ export interface NotebookStore {
   /** Throws if the notebook already exists. */
   readonly create: (notebook: NotebookInfo) => Promise<void>;
   readonly rename: (id: string, name: string) => Promise<void>;
-  readonly setProfile: (id: string, profile: NotebookProfile) => Promise<void>;
+  readonly setSections: (id: string, sections: readonly ModuleId[]) => Promise<void>;
   /** The default notebook's id, or null if unset. It may no longer exist. */
   readonly getDefault: () => Promise<string | null>;
   readonly setDefault: (id: string) => Promise<void>;
@@ -46,12 +48,11 @@ const notebookFile = (s: ServerSettings, id: string): string => join(notebookDir
 const readNotebook = async (s: ServerSettings, id: string): Promise<NotebookInfo | null> => {
   const data = await readJson(notebookFile(s, id));
   if (!isRecord(data) || typeof data['name'] !== 'string') return null;
-  const profile = (NOTEBOOK_PROFILES as readonly unknown[]).includes(data['profile']) ? (data['profile'] as NotebookProfile) : 'work';
-  return { id, name: data['name'], profile, createdAt: typeof data['createdAt'] === 'string' ? data['createdAt'] : '' };
+  return { id, name: data['name'], sections: readSections(data), createdAt: typeof data['createdAt'] === 'string' ? data['createdAt'] : '' };
 };
 
-const notebookJson = (notebook: Omit<NotebookInfo, 'id'>): Readonly<Record<string, string>> =>
-  ({ name: notebook.name, profile: notebook.profile, createdAt: notebook.createdAt });
+const notebookJson = (notebook: Omit<NotebookInfo, 'id'>): Readonly<Record<string, unknown>> =>
+  ({ name: notebook.name, sections: notebook.sections, createdAt: notebook.createdAt });
 
 export const createNotebookStore = (s: ServerSettings = appSettings): NotebookStore => ({
   list: async () => {
@@ -72,10 +73,10 @@ export const createNotebookStore = (s: ServerSettings = appSettings): NotebookSt
     await writeJson(notebookFile(s, id), notebookJson({ ...current, name }));
   },
 
-  setProfile: async (id, profile) => {
+  setSections: async (id, sections) => {
     const current = await readNotebook(s, id);
     if (!current) throw new Error(`Notebook ${id} not found`);
-    await writeJson(notebookFile(s, id), notebookJson({ ...current, profile }));
+    await writeJson(notebookFile(s, id), notebookJson({ ...current, sections }));
   },
 
   getDefault: async () => {

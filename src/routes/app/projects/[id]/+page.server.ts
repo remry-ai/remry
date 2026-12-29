@@ -7,8 +7,9 @@ import { error } from '@sveltejs/kit';
 
 export const load: PageServerLoad = async ({ fetch, params, locals }) => {
   const client = trpc(fetch);
-  // goal.* is refused in a notebook without the goals module (a home notebook), and a refused call throws.
-  const withGoals = notebookModel(locals.notebook.profile).shows('GOAL');
+  // goal.* is refused in a notebook with goals off, and a refused call throws.
+  const model = notebookModel(locals.notebook.sections);
+  const withGoals = model.shows('GOAL');
   const [result, allProjects, allGoals, linkedGoals, ownerOptions, assets] = await Promise.all([
     client.project.get.query({ id: params.id }),
     // Archived projects too, so an archived parent still shows in the breadcrumb.
@@ -16,7 +17,7 @@ export const load: PageServerLoad = async ({ fetch, params, locals }) => {
     withGoals ? client.goal.list.query({ closed: 'include' }) : null,
     withGoals ? client.goal.list.query({ projectId: params.id, closed: 'include' }) : null,
     loadOwnerOptions(client),
-    loadEntityAssets(client, 'PROJECT', params.id)
+    loadEntityAssets(client, 'PROJECT', params.id, model.shows('TODO'))
   ]);
   if (!result.ok) throw error(404, 'Project not found');
   return {

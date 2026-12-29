@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { model } from '$lib/stores/notebook-model';
   import EntityRow from '$lib/ui/EntityRow.svelte';
   import type { PageData } from './$types';
   import { goto, invalidateAll } from '$app/navigation';
@@ -300,26 +301,28 @@
       {#if childError}<p class="form-error">{childError}</p>{/if}
     </section>
 
-    <section class="section">
-      <div class="section-header">
-        <h4>Projects <span class="count">{goal.projects.length}</span></h4>
-      </div>
-      {#if goal.projects.length > 0}
-        <ul class="list">
-          {#each goal.projects as project (project.id)}
-            <EntityRow href={project.path} label={project.name}>
-              <StatusBadge status={project.status} />
-              {#snippet actions()}<ConfirmButton label="Unlink project" variant="unlink" onConfirm={() => handleUnlinkProject(project.id)} />{/snippet}
-            </EntityRow>
-          {/each}
-        </ul>
-      {:else}
-        <EmptyState message="No projects linked." />
-      {/if}
-      <div class="section-footer">
-        <InlinePicker label="Link project" options={projectOptions} placeholder="Select a project…" onPick={handleLinkProject} />
-      </div>
-    </section>
+    {#if $model.shows('PROJECT')}
+      <section class="section">
+        <div class="section-header">
+          <h4>Projects <span class="count">{goal.projects.length}</span></h4>
+        </div>
+        {#if goal.projects.length > 0}
+          <ul class="list">
+            {#each goal.projects as project (project.id)}
+              <EntityRow href={project.path} label={project.name}>
+                <StatusBadge status={project.status} />
+                {#snippet actions()}<ConfirmButton label="Unlink project" variant="unlink" onConfirm={() => handleUnlinkProject(project.id)} />{/snippet}
+              </EntityRow>
+            {/each}
+          </ul>
+        {:else}
+          <EmptyState message="No projects linked." />
+        {/if}
+        <div class="section-footer">
+          <InlinePicker label="Link project" options={projectOptions} placeholder="Select a project…" onPick={handleLinkProject} />
+        </div>
+      </section>
+    {/if}
   {/snippet}
 
   {#snippet renderAssetHeader()}

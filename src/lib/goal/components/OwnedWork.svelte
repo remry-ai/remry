@@ -43,7 +43,7 @@
   </ul>
 {/snippet}
 
-<!-- A home notebook has no goals. -->
+<!-- Each only when the notebook has its section on. -->
 {#if $model.has('goals') && !(hideEmpty && goals.length === 0)}
 <section class="section">
   <div class="section-header">
@@ -63,7 +63,7 @@
 </section>
 {/if}
 
-{#if !(hideEmpty && projects.length === 0)}
+{#if $model.shows('PROJECT') && !(hideEmpty && projects.length === 0)}
 <section class="section">
   <div class="section-header">
     <h4>Projects owned <span class="count">{activeProjects.length}</span></h4>
