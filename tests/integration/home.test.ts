@@ -5,8 +5,8 @@ import { getRegistry } from '../../src/shared/registry.server';
 import { createTeam } from './org-helpers';
 import { notebookModel } from '../../src/shared/modules/model';
 
-const work = notebookModel(['org', 'projects', 'goals', 'wiki', 'todos']);
-const home = notebookModel(['projects', 'wiki', 'todos', 'personal']);
+const work = notebookModel({ pages: ['projects', 'goals'], people: { shown: ['ORG_CHART'], hidden: [] } });
+const home = notebookModel({ pages: ['projects'], people: { shown: ['FAMILY'], hidden: [] } });
 import { createTodo } from '../../src/api/attached/todo/operations';
 import { addNote } from '../../src/api/attached/note/operations';
 import { listOpenTodos, listRecentUpdates } from '../../src/api/home/operations';

@@ -4,7 +4,7 @@ Data lives like a native app's, in one data folder (`dataDirFor` in `settings/se
 
 ```
 settings.json                     defaultNotebook, licenseKey, tailnetHost, llmProvider, checkForUpdates
-Notebooks/<id>/notebook.json      the notebook's name and sections
+Notebooks/<id>/notebook.json      the notebook's name, pages and People sections
 Notebooks/<id>/working-notes.db   SQLite in WAL mode, so the app, CLI and backups share it
 Notebooks/<id>/files/             files uploaded as links, editor images, branding images
 Backups/<id>/                     that notebook's snapshots, outside its folder so they outlive it

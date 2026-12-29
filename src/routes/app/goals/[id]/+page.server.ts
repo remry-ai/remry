@@ -7,14 +7,14 @@ import { error } from '@sveltejs/kit';
 
 export const load: PageServerLoad = async ({ fetch, params, locals }) => {
   const client = trpc(fetch);
-  const model = notebookModel(locals.notebook.sections);
+  const model = notebookModel(locals.notebook);
   const [result, allGoals, allProjects, ownerOptions, assets] = await Promise.all([
     client.goal.get.query({ id: params.id }),
     // Archived goals too, so an archived parent still shows in the breadcrumb.
     client.goal.list.query({ archived: 'include', closed: 'include' }),
     model.shows('PROJECT') ? client.project.list.query({ closed: 'include' }) : null,
     loadOwnerOptions(client),
-    loadEntityAssets(client, 'GOAL', params.id, model.shows('TODO'))
+    loadEntityAssets(client, 'GOAL', params.id)
   ]);
   if (!result.ok) throw error(404, 'Goal not found');
   return {

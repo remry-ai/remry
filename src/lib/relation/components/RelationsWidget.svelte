@@ -50,7 +50,7 @@
   const EDIT_POPUP = 'relation';
   const EDIT_PARAM = 'relation';
 
-  // Leaves out links into a section that's off.
+  // Leaves out links to a page that's off.
   const groups = $derived(
     allGroups
       .map((group) => ({ ...group, items: group.items.filter((item) => $model.shows(item.other.entityType)) }))

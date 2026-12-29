@@ -1,74 +1,64 @@
 import { describe, it, expect } from 'vitest';
-import { notebookModel, notInModelMessage } from '../model';
-import { SECTION_PRESETS, readSections } from '../sections';
+import { notebookModel, notInModelMessage, seedsForSections } from '../model';
+import { DEFAULT_SETUP, SETUP_PRESETS, readSetup, type NotebookSetup } from '../setup';
 
-const preset = (id: string) => SECTION_PRESETS.find((p) => p.id === id)!.sections;
+const preset = (id: string): NotebookSetup => {
+  const { pages, people } = SETUP_PRESETS.find((p) => p.id === id)!;
+  return { pages, people: { shown: people, hidden: [] } };
+};
+const setup = (pages: NotebookSetup['pages'], shown: readonly string[] = []): NotebookSetup => ({ pages, people: { shown, hidden: [] } });
+const labels = (s: NotebookSetup) => notebookModel(s).nav.map((n) => n.label);
 
 describe('notebookModel', () => {
-  it('gives the Work preset the org chart and goals', () => {
-    const work = notebookModel(preset('work'));
-    expect(work.modules).toEqual(['org', 'projects', 'goals', 'wiki', 'todos']);
-    expect(work.nav.map((n) => n.label)).toEqual(['Home', 'Org', 'Projects', 'Goals', 'Wiki', 'Todos']);
-    expect(work.shows('GOAL')).toBe(true);
-    expect(work.personFields.map((f) => f.key)).toEqual(['title', 'leadId']);
-    expect(work.groupKinds.map((k) => [k.key, k.exclusive, k.external])).toEqual([
-      ['TEAM', false, false], ['DEPARTMENT', true, false], ['VENDOR', false, true], ['CLIENT', false, true]
-    ]);
-    expect(work.personRelationKinds.map((k) => k.key)).toEqual(['LEAD_OF']);
-    expect(work.personRelationKinds[0]?.exclusive).toBe(true);
-    expect(work.routeOwner('/app/goals/g1')).toBeNull();
-    expect(work.procedureOwner('goal.create')).toBeNull();
+  it('has every page but the ones turned off', () => {
+    expect(labels(preset('work'))).toEqual(['Home', 'People', 'Projects', 'Goals', 'Wiki', 'Todos']);
+    expect(labels(preset('home'))).toEqual(['Home', 'People', 'Projects', 'Wiki', 'Todos']);
+    expect(labels(setup([]))).toEqual(['Home', 'People', 'Wiki', 'Todos']);
   });
 
-  it('gives the Home preset personal life and no goals', () => {
-    const home = notebookModel(preset('home'));
-    expect(home.nav.map((n) => n.label)).toEqual(['Home', 'People', 'Groups', 'Projects', 'Wiki', 'Todos']);
-    expect(home.shows('GOAL')).toBe(false);
-    expect(home.shows('GROUP')).toBe(true);
-    expect(home.personFields.map((f) => f.key)).toEqual(['knownAs', 'birthday']);
-    expect(home.groupKinds.map((k) => [k.key, k.external])).toEqual([['FAMILY', false], ['FRIENDS', false], ['SERVICE', true]]);
-    expect(home.personRelationKinds.map((k) => k.key)).toContain('SIBLING_OF');
-    expect(home.personRelationKinds.map((k) => k.key)).not.toContain('LEAD_OF');
-    expect(home.homeWidgets).toEqual(['birthdays']);
-    expect(home.routeOwner('/app/goals')).toBe('goals');
-    expect(home.routeOwner('/app/orgmap')).toBe('org');
-    expect(home.routeOwner('/app/goalsx')).toBeNull();
-    expect(home.procedureOwner('goal.create')).toBe('goals');
-    expect(home.procedureOwner('group.create')).toBeNull();
+  it('knows what belongs to a page that\'s off', () => {
+    const bare = notebookModel(setup([]));
+    expect(['PERSON', 'GROUP', 'PAGE', 'TODO'].every((t) => bare.shows(t as 'PERSON'))).toBe(true);
+    expect(['PROJECT', 'GOAL'].some((t) => bare.shows(t as 'PROJECT'))).toBe(false);
+    expect(['project.get', 'goal.list', 'page.list', 'todo.list'].map(bare.procedureOwner)).toEqual(['projects', 'goals', null, null]);
+    expect(['/app/projects/p1', '/app/goals', '/app/goalsx', '/app/wiki'].map(bare.routeOwner)).toEqual(['projects', 'goals', null, null]);
+    expect(bare.typeOwner('GOAL')).toBe('goals');
+    expect(notebookModel(preset('work')).routeOwner('/app/goals/g1')).toBeNull();
   });
 
-  it('takes any mix of sections, in nav order', () => {
-    const mixed = notebookModel(['personal', 'goals', 'org']);
-    expect(mixed.modules).toEqual(['org', 'goals', 'personal']);
-    expect(mixed.nav.map((n) => n.label)).toEqual(['Home', 'Org', 'Goals']);
-    expect(mixed.personFields.map((f) => f.key)).toEqual(['title', 'leadId', 'knownAs', 'birthday']);
+  it('takes person fields from the People sections shown', () => {
+    const fields = (shown: readonly string[]) => notebookModel(setup([], shown)).personFields.map((f) => f.key);
+    expect(fields(['ORG_CHART'])).toEqual(['title', 'leadId']);
+    expect(fields(['FRIENDS'])).toEqual(['knownAs', 'birthday']);
+    expect(fields(['TEAM', 'SERVICE'])).toEqual([]);
   });
 
-  it('keeps people and groups, and nothing else, with every section off', () => {
-    const bare = notebookModel([]);
-    expect(bare.nav.map((n) => n.label)).toEqual(['Home', 'People', 'Groups']);
-    expect(['PERSON', 'GROUP', 'DOC', 'NOTE'].every((t) => bare.shows(t as 'PERSON'))).toBe(true);
-    expect(['PROJECT', 'GOAL', 'PAGE', 'TODO'].some((t) => bare.shows(t as 'PROJECT'))).toBe(false);
-    expect(['project.get', 'page.list', 'todo.create', 'home.todos'].map(bare.procedureOwner)).toEqual(['projects', 'wiki', 'todos', 'todos']);
-    expect(['/app/projects/p1', '/app/wiki', '/app/todos'].map(bare.routeOwner)).toEqual(['projects', 'wiki', 'todos']);
-    expect(bare.typeOwner('PAGE')).toBe('wiki');
-    expect(bare.typeOwner('NOTE')).toBeNull();
-  });
-
-  it('says how to turn a section on without losing the others', () => {
-    expect(notInModelMessage(notebookModel(['todos', 'org']), 'goals', 'goal.create')).toContain('sections ["org","goals","todos"]');
+  it('says how to turn a page on without losing the other', () => {
+    expect(notInModelMessage(notebookModel(setup(['projects'])), 'goals', 'goal.create')).toContain('pages ["projects","goals"]');
   });
 });
 
-describe('readSections', () => {
-  it('reads sections, dropping unknown ones', () => {
-    expect(readSections({ sections: ['todos', 'nope', 'org'], profile: 'home' })).toEqual(['org', 'todos']);
-    expect(readSections({ sections: [] })).toEqual([]);
+describe('seedsForSections', () => {
+  it('brings only what the sections need', () => {
+    const work = seedsForSections(['ORG_CHART', 'DEPARTMENT', 'MY_KIND']);
+    expect(work.groupKinds.map((k) => [k.key, k.exclusive])).toEqual([['DEPARTMENT', true]]);
+    expect(work.personRelationKinds.map((k) => k.key)).toEqual(['LEAD_OF']);
+    expect(seedsForSections(['FAMILY']).personRelationKinds.map((k) => k.key)).toContain('SIBLING_OF');
+    expect(seedsForSections(['TEAM']).personRelationKinds).toEqual([]);
+  });
+});
+
+describe('readSetup', () => {
+  it('reads pages and People sections, dropping what it doesn\'t know', () => {
+    expect(readSetup({ pages: ['goals', 'nope'], people: { shown: ['TEAM', 3, 'TEAM'], hidden: ['CLIENT'] }, profile: 'home' }))
+      .toEqual({ pages: ['goals'], people: { shown: ['TEAM'], hidden: ['CLIENT'] } });
+    expect(readSetup({ pages: [], people: {} })).toEqual(setup([]));
   });
 
-  it('gives a notebook from before sections what its profile showed', () => {
-    expect(readSections({ profile: 'home' })).toEqual(preset('home'));
-    expect(readSections({ profile: 'work' })).toEqual(preset('work'));
-    expect(readSections({})).toEqual(preset('work'));
+  it('gives an older notebook what it showed', () => {
+    expect(readSetup({ profile: 'home' })).toEqual(preset('home'));
+    expect(readSetup({ profile: 'work' })).toEqual(DEFAULT_SETUP);
+    expect(readSetup({})).toEqual(DEFAULT_SETUP);
+    expect(readSetup({ sections: ['personal', 'goals', 'wiki'] })).toEqual(setup(['goals'], ['FAMILY', 'FRIENDS', 'SERVICE']));
   });
 });

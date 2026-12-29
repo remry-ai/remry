@@ -1,5 +1,5 @@
 <script lang="ts">
-  // The Org Map's Work view: a lane per team, department or person that owns
+  // The People page's Owned work view: a lane per team, department or person that owns
   // work, its projects and goals as cards, and dependencies and goal links drawn
   // between them. Hovering a card lights up its upstream and downstream chain;
   // hovering a lane lights up the chains of everything it owns.

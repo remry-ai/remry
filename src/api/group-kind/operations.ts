@@ -1,5 +1,5 @@
 // Group kinds are data: each notebook has its own (Team, Department, Family…).
-// Modules seed theirs (`seedGroupKinds`); the user can add more.
+// People sections seed the predefined ones (`seedGroupKinds`); the user can add more.
 
 import type { Registry } from '$shared/registry';
 import { ok, err, type Result } from '$shared/utils';
@@ -144,7 +144,7 @@ export const deleteGroupKind = async (
   return ok({ deleted: true as const, groupsMoved: groups.length });
 };
 
-/** Adds the kinds a notebook's modules bring and it doesn't have yet. Returns the keys added. */
+/** Adds the kinds a notebook's People sections need and it doesn't have yet. Returns the keys added. */
 export const seedGroupKinds = async (reg: Reg, seeds: readonly GroupKindSeed[]): Promise<readonly string[]> => {
   const existing = new Set((await reg.prisma.groupKind.findMany({ select: { key: true } })).map((r) => r.key));
   const missing = seeds.filter((s) => !existing.has(s.key));

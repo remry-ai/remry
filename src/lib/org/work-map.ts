@@ -1,4 +1,4 @@
-// The Org Map's Work view: one lane per group (teams, then departments, then
+// The People page's Owned work view: one lane per group (teams, then departments, then
 // other kinds) or person that owns
 // work, with the projects and goals it owns laid out to the right, and the
 // dependencies and goal links between them drawn across lanes. Teams aren't

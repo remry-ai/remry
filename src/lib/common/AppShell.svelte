@@ -7,7 +7,7 @@
   import CopyLinkButton from '$lib/ui/CopyLinkButton.svelte';
   import type { NotebookInfo, NotebookSummary } from '$shared/types/notebook';
   import { notebookModel } from '$shared/modules/model';
-  import { DEFAULT_SECTIONS } from '$shared/modules/sections';
+  import { DEFAULT_SETUP } from '$shared/modules/setup';
   import {
     activeDrawer, leftDocked, leftDrawer, leftFloating, panelWidth, rightDocked, rightFloating as rightFloatingStore, sidebarWidth,
   } from '$lib/stores/drawers';
@@ -31,15 +31,18 @@
     readonly href: string;
     readonly label: string;
     readonly exact?: boolean;
+    readonly covers?: readonly string[];
   }
 
-  // The notebook's sections decide the nav: the org chart's Org Map stands in for People and Groups.
+  // The notebook's model decides the nav: Projects and Goals can be off, and People covers the group pages.
   const LINKS: readonly NavLink[] = $derived(
-    notebookModel(notebook?.sections ?? DEFAULT_SECTIONS).nav.map((item) => ({ href: item.href, label: item.label, exact: item.href === '/app' }))
+    notebookModel(notebook ?? DEFAULT_SETUP).nav.map((item) => ({ href: item.href, label: item.label, exact: item.href === '/app', covers: item.covers }))
   );
 
   const isActive = (link: NavLink, pathname: string): boolean =>
-    link.exact ? pathname === link.href : pathname === link.href || pathname.startsWith(`${link.href}/`);
+    link.exact
+      ? pathname === link.href
+      : [link.href, ...(link.covers ?? [])].some((href) => pathname === href || pathname.startsWith(`${href}/`));
 
   const closeMenu = () => { menuOpen = false; };
 

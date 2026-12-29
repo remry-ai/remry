@@ -86,7 +86,7 @@ export const listGroups = async (reg: Reg, filters: GroupFilters = {}): Promise<
   return ok(rows.map((r) => toSummary(r, owners)));
 };
 
-/** For the org map: archived people are left out of member lists. */
+/** For the People page: archived people are left out of member lists. */
 export const listGroupsWithMembers = async (reg: Reg, filters: GroupFilters = {}): Promise<Result<readonly GroupWithMembers[]>> => {
   const rows = await reg.prisma.group.findMany({
     where: { ...archiveWhere(filters.archived), ...(filters.kind !== undefined && { kind: filters.kind }) },

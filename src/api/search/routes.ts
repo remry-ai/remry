@@ -7,7 +7,7 @@ import { err } from '$shared/utils/result';
 import { searchNotebook, SEARCH_LIMITS } from './operations';
 import { recallEntity, RECALL_LIMITS } from './recall';
 
-/** Leaves out what a section that's off holds: a hit there would open a page the notebook doesn't show. */
+/** Leaves out what a page that's off holds: a hit there would open a page the notebook doesn't show. */
 const shownTypes = (model: NotebookModel, asked: readonly SearchType[] = []): SearchType[] =>
   (asked.length > 0 ? asked : SEARCH_TYPES).filter((type) => model.shows(type === 'GOAL_CHECKIN' ? 'GOAL' : type));
 

@@ -3,7 +3,6 @@
 // database, adds an empty second notebook, and seeds the first (three people
 // and a SOFTWARE page kind for the wiki tests).
 
-import { DEFAULT_SECTIONS } from '../../src/shared/modules/sections';
 import { rmSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { beforeAll, afterAll } from 'vitest';
@@ -11,9 +10,6 @@ import { settings } from '../../src/shared/settings/server/index.server';
 import { ensureDatabase } from '../../src/shared/db/bootstrap.server';
 import { getNotebookStore } from '../../src/shared/notebooks/current.server';
 import { closeRegistries, getRegistry } from '../../src/shared/registry.server';
-import { seedGroupKinds } from '../../src/api/group-kind/operations';
-import { seedPersonRelationKinds } from '../../src/api/person-relation-kind/operations';
-import { ORG_MODULE } from '../../src/shared/modules/org';
 import { OTHER_NOTEBOOK, TEST_NOTEBOOK } from './test-notebooks';
 
 beforeAll(async () => {
@@ -23,7 +19,7 @@ beforeAll(async () => {
   }
   rmSync(settings.dataDir, { recursive: true, force: true });
   await ensureDatabase(TEST_NOTEBOOK);
-  await getNotebookStore().create({ id: OTHER_NOTEBOOK, name: 'Other', sections: DEFAULT_SECTIONS, createdAt: new Date().toISOString() });
+  await getNotebookStore().create({ id: OTHER_NOTEBOOK, name: 'Other', pages: ['projects', 'goals'], people: { shown: [], hidden: [] }, createdAt: new Date().toISOString() });
 
   await getRegistry(TEST_NOTEBOOK).prisma.person.createMany({
     data: [
@@ -32,8 +28,6 @@ beforeAll(async () => {
       { id: 'person_carol', name: 'Carol Lee' }
     ]
   });
-  await seedGroupKinds(getRegistry(TEST_NOTEBOOK), ORG_MODULE.groupKinds);
-  await seedPersonRelationKinds(getRegistry(TEST_NOTEBOOK), ORG_MODULE.personRelationKinds);
 });
 
 afterAll(async () => {

@@ -7,7 +7,7 @@ A local-only, single-user structured notebook: people and groups, projects, goal
 ## The model
 
 - **Notebooks:** the user keeps several (work, home life, a side project), each its own database and files. The app, CLI and MCP server work on one at a time.
-- **Sections and modules:** a notebook has any mix of sections on, each a module on a shared core (`notebookModel`, `src/shared/modules/model.ts`): `org` (titles, leads, teams and departments, vendors and clients, the org map), `projects`, `goals`, `wiki`, `todos` and `personal` (birthdays, families and friends, services, family relations). People and groups are always on. The core never reads a module's tables, and procedures in a section that's off are refused (`moduleGate`). Work and Home are presets that fill in the New notebook form; nothing stores them.
+- **Pages and People sections:** every notebook has Home, People, Wiki and Todos; Projects and Goals can be turned off, and their procedures are then refused (`moduleGate`). The People page is made of sections the notebook shows and orders: the org chart and one per group kind (Team, Department, Vendor, Client, Family, Friends, Service, or its own). Some sections bring person fields: the org chart a title and lead, Family and Friends a birthday and how you know someone. `notebookModel` (`src/shared/modules/model.ts`) answers what a notebook has. Work and Home are presets that fill in the New notebook form; nothing stores them.
 - **Entities:** people, groups (of kinds the notebook defines), projects, goals and wiki pages; docs, notes, todos, links, tags and comments attach to any of them. Wiki pages and docs are a doc (markdown), a spreadsheet or a drawing (`$shared/types/body-types`), with no kinds or fields.
 
 ## Ground rules

@@ -8,18 +8,18 @@ Everything belongs to one user; there are no accounts, orgs or permissions. Ids 
 |---|---|---|
 | **Person** | `name`, `email?`, and each module's fields under `extensions` | Groups through membership (any number, of any kind) |
 | **Group** | `kind` (a group kind key), `name`, `description?`, `ownerId?` (the person on our side who looks after it: who manages a vendor, owns a client account; `group.get` returns `owner`, null once they're archived) | Members are People: `group.addMember` / `group.removeMember` / `group.listMembers` |
-| **Group kind** | `key` (`TEAM`, `FAMILY`), `name`, `plural`, `exclusive`, `external` | `groupKind.list/get/create/update/delete`. In an **exclusive** kind (DEPARTMENT) a person is in one group at most: `group.addMember` moves them, and `replaced` in the result names the group they left. An **external** kind (VENDOR, CLIENT; SERVICE with `personal` on) is for outside companies: its members are contacts there, kept off the org chart and listed under Outside on the org map |
+| **Group kind** | `key` (`TEAM`, `FAMILY`), `name`, `plural`, `exclusive`, `external` | `groupKind.list/get/create/update/delete`. In an **exclusive** kind (DEPARTMENT) a person is in one group at most: `group.addMember` moves them, and `replaced` in the result names the group they left. An **external** kind (VENDOR, CLIENT, SERVICE) is for outside companies: its members are contacts there, kept off the org chart |
 
-**Person fields by section.** Write them with `person.create` / `person.update --extensions '{"<module>":{...}}'`; `null` clears one. A section the notebook has off is refused.
+**Person fields by module.** Write them with `person.create` / `person.update --extensions '{"<module>":{...}}'`; `null` clears one. They can be written whichever People sections are shown.
 
-| Section | Fields |
+| Module | Fields |
 |---|---|
 | `org` | `title`, `leadId` (their manager: writing it adds or replaces the `LEAD_OF` person relation to them; `person.get` returns `leadName` and `reports`) |
 | `personal` | `birthday` (`1990-05-03`, or `--05-03` without the year), `knownAs` (how you know them) |
 
 - `person.get` returns `groups` (each with `kind` and `kindName`), `ownedGroups` (the groups they own, each with `external`) and `extensions` (each module's data).
 - **Me:** `person.setMe --id <id>` (or `null`) marks the notebook's owner, one at most. `person.list` and `person.get` return `isMe` and `toMe`, each relationship between that person and me labelled from their side (`["Child of"]`).
-- The `org` section brings the group kinds TEAM, DEPARTMENT (exclusive), VENDOR and CLIENT (both external; an older notebook may lack them: `groupKind.create --key VENDOR --name Vendor --external true`); `personal` brings FAMILY, FRIENDS and SERVICE (external; `groupKind.create --key SERVICE --name Service --plural Services --external true` where it's missing). Add others with `groupKind.create` when the user agrees.
+- The predefined group kinds are TEAM, DEPARTMENT (exclusive), VENDOR and CLIENT (external), FAMILY, FRIENDS and SERVICE (external). A notebook has the ones its People page has shown; add a missing one with `groupKind.create` (`--key VENDOR --name Vendor --external true`), or with `notebook.setPeopleSections` when the user wants it on the page. Add kinds of their own with `groupKind.create` when the user agrees: a new kind shows at the end of the People page.
 - Deleting a person removes their memberships and their module data, and clears them as anyone's lead and as any group's owner. Deleting a group kind is refused while groups use it, unless `--moveTo` names another kind.
 - With `personal` on, the home page lists birthdays in the next 30 days.
 
@@ -136,7 +136,7 @@ Pass ISO dates (`2026-10-01` or `2026-10-01T09:00:00Z`). Results come back as IS
 
 People, groups, projects, goals and pages can be archived: `entity.archive --entityType <TYPE> --id <id>`, and `--archived false` unarchives. Archiving sets `archivedAt`; archiving twice keeps the first date.
 
-- **Hidden:** `person.list`, `group.list`, `project.list`, `goal.list` and `page.list` leave archived entities out. Pass `--archived only` for just the archived ones, or `--archived include` for both. The org map, the home feed, the home focus graph and `todo.list` leave out archived entities and what's attached to them.
+- **Hidden:** `person.list`, `group.list`, `project.list`, `goal.list` and `page.list` leave archived entities out. Pass `--archived only` for just the archived ones, or `--archived include` for both. The People page, the home feed, the home focus graph and `todo.list` leave out archived entities and what's attached to them.
 - **Still readable:** `get` returns an archived entity with its `archivedAt`, and its docs, notes, todos and relations stay as they were.
 - **Read-only:** updates, membership changes, check-ins, goal–project links, and adding, editing or removing docs, notes, todos, links, tags, comments and emoji on an archived entity fail, and the error says to unarchive it first. A relation can point *to* an archived entity (a project that supersedes an archived one) but not start from one.
 - **Delete still works** on an archived entity, and removes everything attached to it, as for any delete.

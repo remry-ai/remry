@@ -9,7 +9,7 @@ import type { ProcedureDoc } from './meta';
 
 const t = initTRPC.context<Context>().meta<ProcedureDoc>().create();
 
-/** Procedures a section owns (goal.*) are refused in a notebook with that section off. */
+/** Procedures a page owns (goal.*) are refused in a notebook with that page off. */
 const moduleGate = t.middleware(({ ctx, path, next }) => {
   const owner = ctx.model.procedureOwner(path);
   if (owner) throw new TRPCError({ code: 'FORBIDDEN', message: notInModelMessage(ctx.model, owner, path) });

@@ -48,7 +48,7 @@ const DELETERS: Readonly<Record<DeletableType, (reg: Registry, id: string) => Pr
 /** The per-type procedure an entity type's writes belong to, for the module gate (goal.* with goals off). */
 const ownPath = (entityType: string): string => `${entityType.toLowerCase()}.delete`;
 
-/** Refuses writes to entity types in a section the notebook has off, with what to do instead. */
+/** Refuses writes to entity types on a page the notebook has off, with what to do instead. */
 const checkShown = (model: NotebookModel, types: readonly EntityType[]): Err | null => {
   for (const type of types) {
     const owner = model.typeOwner(type);
@@ -57,16 +57,12 @@ const checkShown = (model: NotebookModel, types: readonly EntityType[]): Err | n
   return null;
 };
 
-/** The pages and projects an import would make need their sections on. */
+/** The projects an import would make need projects on. */
 const checkImport = async (ctx: { readonly reg: Registry; readonly model: NotebookModel }, files: readonly ImportFile[]): Promise<Err | null> => {
-  if (ctx.model.shows('PAGE') && ctx.model.shows('PROJECT')) return null;
+  if (ctx.model.shows('PROJECT')) return null;
   const preview = await previewImport(ctx.reg, files);
   if (!preview.ok) return preview;
-  // A doc with nothing to hang on becomes a page.
-  return checkShown(ctx.model, [
-    ...(preview.value.counts.PROJECT > 0 ? ['PROJECT' as const] : []),
-    ...(preview.value.counts.PAGE > 0 ? ['PAGE' as const] : [])
-  ]);
+  return preview.value.counts.PROJECT > 0 ? checkShown(ctx.model, ['PROJECT']) : null;
 };
 
 export const entityRouter = router({

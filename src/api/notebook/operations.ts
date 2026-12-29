@@ -5,15 +5,17 @@
 import { ok, err, type Result } from '$shared/utils/result';
 import { isNotebookId, NOTEBOOK_ID_RULE, uniqueNotebookId } from '$shared/notebooks/id';
 import type { NotebookStore } from '$shared/notebooks/store.server';
-import { DEFAULT_SECTIONS, orderSections } from '$shared/modules/sections';
-import type { ModuleId } from '$shared/modules/types';
+import { PREDEFINED_KINDS } from '$shared/modules/model';
+import { ORG_CHART } from '$shared/modules/people-sections';
+import { DEFAULT_SETUP, orderPages } from '$shared/modules/setup';
+import type { PageId } from '$shared/modules/types';
 import type { NotebookInfo, NotebookSummary } from '$shared/types/notebook';
 
 export interface NotebookDeps {
   readonly notebooks: NotebookStore;
   readonly now: () => Date;
-  /** Gives a notebook what the modules just turned on start with (group and person relation kinds). */
-  readonly setUpModules?: (notebookId: string, added: readonly ModuleId[]) => Promise<void>;
+  /** Gives a notebook the group and relation kinds People sections need. */
+  readonly seedSections?: (notebookId: string, keys: readonly string[]) => Promise<void>;
 }
 
 const sameName = (a: string, b: string): boolean => a.trim().toLowerCase() === b.trim().toLowerCase();
@@ -29,9 +31,16 @@ export const listNotebooks = async (
   return ok(notebooks.map((n) => ({ ...n, isCurrent: n.id === currentId, isDefault: n.id === defaultId })));
 };
 
+/** An error for a section key that's neither the org chart, a kind the notebook has, nor a predefined one. */
+const unknownSection = (keys: readonly string[], kinds: readonly string[]): Error | null => {
+  const known = [...new Set([ORG_CHART, ...kinds, ...PREDEFINED_KINDS.map((k) => k.key)])];
+  const bad = keys.find((key) => !known.includes(key));
+  return bad === undefined ? null : new Error(`There is no People section "${bad}". Sections: ${known.join(', ')}. Add another kind with groupKind.create.`);
+};
+
 export const createNotebook = async (
   deps: NotebookDeps,
-  input: { readonly name: string; readonly id?: string; readonly sections?: readonly ModuleId[] }
+  input: { readonly name: string; readonly id?: string; readonly pages?: readonly PageId[]; readonly people?: readonly string[] }
 ): Promise<Result<NotebookInfo>> => {
   const name = input.name.trim();
   if (!name) return err(new Error('Give the notebook a name'));
@@ -48,9 +57,18 @@ export const createNotebook = async (
   if (sameId) return err(new Error(`There is already a notebook with id "${given}" (${sameId.name}). Pass a different id, or leave it out.`));
   const id = given || uniqueNotebookId(name, new Set(existing.map((n) => n.id)));
 
-  const notebook: NotebookInfo = { id, name, sections: orderSections(input.sections ?? DEFAULT_SECTIONS), createdAt: deps.now().toISOString() };
+  const people = [...new Set(input.people ?? DEFAULT_SETUP.people.shown)];
+  const unknown = unknownSection(people, []);
+  if (unknown) return err(unknown);
+  const notebook: NotebookInfo = {
+    id,
+    name,
+    pages: orderPages(input.pages ?? DEFAULT_SETUP.pages),
+    people: { shown: people, hidden: [] },
+    createdAt: deps.now().toISOString()
+  };
   await deps.notebooks.create(notebook);
-  await deps.setUpModules?.(notebook.id, notebook.sections);
+  await deps.seedSections?.(notebook.id, people);
   return ok(notebook);
 };
 
@@ -71,23 +89,40 @@ export const renameNotebook = async (
   return ok({ ...notebook, name: trimmed });
 };
 
-/**
- * Replaces the notebook's sections. A section turned on brings its starting group and
- * relation kinds; one that was already on doesn't, so kinds the user deleted stay deleted.
- * Data in a section turned off stays stored.
- */
-export const setNotebookSections = async (
-  deps: Pick<NotebookDeps, 'notebooks' | 'setUpModules'>,
+/** Which pages the notebook has on, of the ones that can be off. What's on a page turned off stays stored. */
+export const setNotebookPages = async (
+  deps: Pick<NotebookDeps, 'notebooks'>,
   id: string,
-  sections: readonly ModuleId[]
+  pages: readonly PageId[]
 ): Promise<Result<NotebookInfo>> => {
   const existing = await deps.notebooks.list();
   const notebook = existing.find((n) => n.id === id);
   if (!notebook) return err(notFound(id, existing));
-  const next = orderSections(sections);
-  await deps.notebooks.setSections(id, next);
-  await deps.setUpModules?.(id, next.filter((s) => !notebook.sections.includes(s)));
-  return ok({ ...notebook, sections: next });
+  const next = orderPages(pages);
+  await deps.notebooks.setSetup(id, { pages: next });
+  return ok({ ...notebook, pages: next });
+};
+
+/**
+ * Which sections the People page shows, in order; every other kind is hidden, and nothing
+ * is deleted. Showing a predefined kind the notebook doesn't have adds it.
+ */
+export const setPeopleSections = async (
+  deps: Pick<NotebookDeps, 'notebooks' | 'seedSections'> & { readonly kindsOf: (notebookId: string) => Promise<readonly string[]> },
+  id: string,
+  shown: readonly string[]
+): Promise<Result<NotebookInfo>> => {
+  const existing = await deps.notebooks.list();
+  const notebook = existing.find((n) => n.id === id);
+  if (!notebook) return err(notFound(id, existing));
+  const kinds = await deps.kindsOf(id);
+  const unknown = unknownSection(shown, kinds);
+  if (unknown) return err(unknown);
+  const people = { shown: [...new Set(shown)], hidden: kinds.filter((k) => !shown.includes(k)) };
+  // Only what's new to the page: a relation kind the user deleted doesn't come back with a reorder.
+  await deps.seedSections?.(id, people.shown.filter((key) => !notebook.people.shown.includes(key) || (key !== ORG_CHART && !kinds.includes(key))));
+  await deps.notebooks.setSetup(id, { people });
+  return ok({ ...notebook, people });
 };
 
 export const setDefaultNotebook = async (

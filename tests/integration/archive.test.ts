@@ -16,7 +16,7 @@ import { listOpenTodos, listRecentUpdates } from '../../src/api/home/operations'
 import { TEST_NOTEBOOK } from './test-notebooks';
 
 describe('archiving', () => {
-  it('hides an archived person from lists and the org map, keeps them readable, and blocks writes', async () => {
+  it('hides an archived person from lists and the People page, keeps them readable, and blocks writes', async () => {
     const reg = getRegistry(TEST_NOTEBOOK);
     const team = await createTeam(reg, { name: 'Archive Team' });
     if (!team.ok) throw new Error('setup failed');

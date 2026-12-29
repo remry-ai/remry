@@ -1,4 +1,4 @@
-// Every /app page's server load, in notebooks with different sections on, with its tRPC calls
+// Every /app page's server load, in notebooks with different setups, with its tRPC calls
 // answered by the real router: none may throw. A load that asks for something the
 // notebook has off (goal.list with goals off) gets a FORBIDDEN,
 // which throws from the client and made every project page without goals a 500
@@ -11,8 +11,8 @@ import { appRouter } from '../../src/shared/trpc/router';
 import { createCallerFactory } from '../../src/shared/trpc/init';
 import { createNotebookContext } from '../../src/shared/trpc/context.server';
 import { TRPC_BASE_PATH } from '../../src/shared/trpc/config';
-import { DEFAULT_SECTIONS } from '../../src/shared/modules/sections';
-import { MODULE_IDS, type ModuleId } from '../../src/shared/modules/types';
+import { DEFAULT_SETUP } from '../../src/shared/modules/setup';
+import { PAGE_IDS, type PageId } from '../../src/shared/modules/types';
 import { notebookModel } from '../../src/shared/modules/model';
 import type { NotebookInfo } from '../../src/shared/types/notebook';
 import { createBranding } from '../../src/api/branding/operations';
@@ -31,23 +31,22 @@ const must = <T>(result: { ok: true; value: T } | { ok: false; error: Error }): 
   return result.value;
 };
 
-const WORK: NotebookInfo = { id: TEST_NOTEBOOK, name: 'Notebook', sections: DEFAULT_SECTIONS, createdAt: '' };
-/** The notebooks the pages load in: both presets, every optional section off, and mixes neither preset has. */
-const SECTIONS = {
-  work: DEFAULT_SECTIONS,
-  home: ['projects', 'wiki', 'todos', 'personal'],
-  bare: [],
-  goals: ['org', 'goals'],
-  todos: ['todos', 'personal']
-} as const satisfies Record<string, readonly ModuleId[]>;
-type Which = keyof typeof SECTIONS;
+const WORK: NotebookInfo = { id: TEST_NOTEBOOK, name: 'Notebook', ...DEFAULT_SETUP, createdAt: '' };
+/** The notebooks the pages load in: both presets, nothing on, and a mix neither preset has. */
+const SETUPS = {
+  work: { pages: ['projects', 'goals'], shown: DEFAULT_SETUP.people.shown },
+  home: { pages: ['projects'], shown: ['FAMILY', 'FRIENDS', 'SERVICE'] },
+  bare: { pages: [], shown: [] },
+  goals: { pages: ['goals'], shown: ['TEAM', 'FAMILY', 'ORG_CHART'] }
+} as const satisfies Record<string, { readonly pages: readonly PageId[]; readonly shown: readonly string[] }>;
+type Which = keyof typeof SETUPS;
 
 /** One of each entity a detail page shows, keyed by the route's first segment. */
 type Ids = Record<string, string>;
 
 const seed = async (notebook: NotebookInfo): Promise<Ids> => {
-  // Everything exists, as in a notebook that turned sections off after using them.
-  const api = createCallerFactory(appRouter)(await createNotebookContext({ ...notebook, sections: MODULE_IDS }));
+  // Everything exists, as in a notebook that turned pages off after using them.
+  const api = createCallerFactory(appRouter)(await createNotebookContext({ ...notebook, pages: PAGE_IDS }));
   const person = must(await api.person.create({ name: `Page person ${notebook.id}` }));
   const group = must(await api.group.create({ kind: 'TEAM', name: `Page group ${notebook.id}` }));
   const project = must(await api.project.create({ name: `Launch plans ${notebook.id}`, ownerType: 'PERSON', ownerId: person.id }));
@@ -88,11 +87,15 @@ const notebooks = {} as Record<Which, { info: NotebookInfo; ids: Ids }>;
 
 beforeAll(async () => {
   const api = createCallerFactory(appRouter)(await createNotebookContext(WORK));
-  for (const which of Object.keys(SECTIONS) as Which[]) {
-    // Created with every section, for their group and relation kinds, then cut down to its own.
-    const info = which === 'work' ? WORK : must(await api.notebook.create({ id: `pages-${which}`, name: `Pages ${which}`, sections: [...MODULE_IDS] }));
+  for (const which of Object.keys(SETUPS) as Which[]) {
+    // Created with the default setup, for the TEAM kind and both pages, then cut down to its own.
+    const info = which === 'work' ? WORK : must(await api.notebook.create({ id: `pages-${which}`, name: `Pages ${which}` }));
     const ids = await seed(info);
-    notebooks[which] = { info: which === 'work' ? WORK : must(await api.notebook.setSections({ id: info.id, sections: [...SECTIONS[which]] })), ids };
+    if (which !== 'work') {
+      must(await api.notebook.setPages({ id: info.id, pages: [...SETUPS[which].pages] }));
+      must(await api.notebook.setPeopleSections({ id: info.id, shown: [...SETUPS[which].shown] }));
+    }
+    notebooks[which] = { info: which === 'work' ? WORK : must(await api.notebook.list()).find((n) => n.id === info.id)!, ids };
   }
 });
 
@@ -100,19 +103,51 @@ it('finds the app\'s pages', () => {
   expect(Object.keys(pages).map(routeOf)).toEqual(expect.arrayContaining(['/app', '/app/projects/[id]', '/app/people/[id]']));
 });
 
-describe.each(Object.keys(SECTIONS) as Which[])('every page in the %s notebook', (which) => {
+describe.each(Object.keys(SETUPS) as Which[])('every page in the %s notebook', (which) => {
   const routes = Object.entries(pages).filter(([, mod]) => mod.load).map(([file, mod]) => [routeOf(file), mod.load!] as const);
 
   it.each(routes)('%s loads', async (route, load) => {
     const { info, ids } = notebooks[which];
-    // Pages a section owns are sent home by the /app layout (requireRoute) in a notebook without it.
-    if (notebookModel(info.sections).routeOwner(route)) return;
+    // A page that's off is sent home by the /app layout (requireRoute).
+    if (notebookModel(info).routeOwner(route)) return;
     try {
       await runLoad(info, ids, route, load);
     } catch (e) {
-      // /app/teams and /app/departments only redirect to /app/groups.
+      // /app/teams, /app/departments and /app/orgmap only redirect.
       if (isRedirect(e)) return;
       throw e;
     }
+  });
+});
+
+describe('the People page', () => {
+  it('has the shown kinds in a notebook made on first run', async () => {
+    const work = await load('work');
+    expect(work.sections.shown.map((s) => s.key)).toEqual(DEFAULT_SETUP.people.shown);
+  });
+
+  const people = pages['../../src/routes/app/people/+page.server.ts']!.load!;
+  const load = async (which: Which, query = '') => {
+    const { info } = notebooks[which];
+    return await people({ fetch: fetchFor(info), url: new URL(`http://127.0.0.1/app/people${query}`), locals: { notebook: info } }) as {
+      readonly view: string;
+      readonly sections: { readonly shown: readonly { readonly key: string }[]; readonly hidden: readonly { readonly key: string }[] };
+      readonly views: readonly { readonly id: string }[];
+      readonly work: unknown;
+    };
+  };
+
+  it('shows the notebook\'s sections in order, and opens on everyone without any', async () => {
+    const goals = await load('goals');
+    expect(goals.view).toBe('sections');
+    expect(goals.sections.shown.map((s) => s.key)).toEqual(['TEAM', 'FAMILY', 'ORG_CHART']);
+    expect(goals.sections.hidden.map((s) => s.key)).toEqual(expect.arrayContaining(['DEPARTMENT', 'VENDOR', 'FRIENDS']));
+    const bare = await load('bare');
+    expect([bare.view, bare.sections.shown, bare.views.map((v) => v.id)]).toEqual(['table', [], ['sections', 'table', 'graph']]);
+  });
+
+  it('loads every view, with owned work from the pages that are on', async () => {
+    for (const view of ['sections', 'table', 'graph']) expect((await load('home', `?view=${view}`)).view).toBe(view);
+    expect((await load('goals', '?view=work')).work).toMatchObject({ projects: [], goals: [{ title: 'Ship it' }] });
   });
 });

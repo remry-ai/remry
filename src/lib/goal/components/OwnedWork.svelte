@@ -43,7 +43,7 @@
   </ul>
 {/snippet}
 
-<!-- Each only when the notebook has its section on. -->
+<!-- Each only when the notebook has that page on. -->
 {#if $model.has('goals') && !(hideEmpty && goals.length === 0)}
 <section class="section">
   <div class="section-header">

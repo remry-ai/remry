@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { fieldPatch, fieldRaw, fieldText } from '../fields';
+import { fieldsFor } from '../fields';
 import { ORG_MODULE } from '$shared/modules/org';
 import { PERSONAL_MODULE } from '$shared/modules/personal';
 
@@ -22,5 +23,14 @@ describe('person fields', () => {
   it('builds a patch under the module', () => {
     expect(fieldPatch(title, 'CTO')).toEqual({ org: { title: 'CTO' } });
     expect(fieldPatch(birthday, null)).toEqual({ personal: { birthday: null } });
+  });
+});
+
+describe('fieldsFor', () => {
+  it('shows a hidden section\'s field when someone has a value for it', () => {
+    const model = { personFields: ORG_MODULE.personFields };
+    const keys = (people: Parameters<typeof fieldsFor>[1]) => fieldsFor(model, people).map((f) => f.key);
+    expect(keys([{}])).toEqual(['title', 'leadId']);
+    expect(keys([{}, { personal: { birthday: '--05-03', knownAs: null } }])).toEqual(['title', 'leadId', 'birthday']);
   });
 });

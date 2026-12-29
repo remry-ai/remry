@@ -16,8 +16,7 @@
   import PriorityBadge from '$lib/todo/components/PriorityBadge.svelte';
   import TodoTitle from '$lib/todo/components/TodoTitle.svelte';
   import type { TodoStatus } from '$lib/todo/utils';
-  import { fieldText } from '$lib/person/fields';
-  import type { NotebookModel } from '$shared/modules/model';
+  import { fieldText, fieldsFor } from '$lib/person/fields';
   import { model } from '$lib/stores/notebook-model';
   import { docPath } from '$shared/utils/entity';
   import type { GoalSummary } from '$shared/types/goals';
@@ -53,15 +52,15 @@
   let loaded = $state.raw<{ readonly id: string; readonly value: Peeked } | null>(null);
   let failed = $state.raw<{ readonly id: string; readonly message: string } | null>(null);
 
-  const load = async (personId: string, notebook: NotebookModel): Promise<Peeked | string> => {
+  const load = async (personId: string, withGoals: boolean, withProjects: boolean): Promise<Peeked | string> => {
     const client = trpc();
     const input = { entityType: 'PERSON' as const, entityId: personId };
     const owner = { ownerType: 'PERSON' as const, ownerId: personId };
     const [person, goals, projects, todos, docs] = await Promise.all([
       client.person.get.query({ id: personId }),
-      notebook.shows('GOAL') ? client.goal.list.query({ ...owner, closed: 'include' }) : null,
-      notebook.shows('PROJECT') ? client.project.list.query({ ...owner, closed: 'include' }) : null,
-      notebook.shows('TODO') ? client.todo.forEntity.query(input) : [],
+      withGoals ? client.goal.list.query({ ...owner, closed: 'include' }) : null,
+      withProjects ? client.project.list.query({ ...owner, closed: 'include' }) : null,
+      client.todo.forEntity.query(input),
       client.doc.list.query(input)
     ]);
     if (!person.ok) return person.error.message;
@@ -80,8 +79,10 @@
   $effect(() => {
     const personId = id;
     if (popupOpen) return;
+    const withGoals = $model.has('goals');
+    const withProjects = $model.has('projects');
     let stale = false;
-    load(personId, $model).then(
+    load(personId, withGoals, withProjects).then(
       (result) => {
         if (stale) return;
         if (typeof result === 'string') failed = { id: personId, message: result };
@@ -110,7 +111,7 @@
       {:else if toMe.length > 0}
         <div><dt>To you</dt><dd>{toMe.join(', ')}</dd></div>
       {/if}
-      {#each $model.personFields as f (`${f.module}.${f.key}`)}
+      {#each fieldsFor($model, [person.extensions]) as f (`${f.module}.${f.key}`)}
         {@const text = fieldText(person.extensions, f)}
         {#if text}
           <div>
@@ -163,24 +164,22 @@
 
     <OwnedWork goals={peeked.goals} projects={peeked.projects} />
 
-    {#if $model.shows('TODO')}
-      <section class="section">
-        <div class="section-header"><h4>Open todos <span class="count">{peeked.todos.length}</span></h4></div>
-        {#if peeked.todos.length > 0}
-          <ul class="list">
-            {#each peeked.todos as todo (todo.id)}
-              <li class="list-row">
-                <StatusDot status={todo.status} />
-                <TodoTitle title={todo.title} truncate onEdit={() => openPopup('todo', { todo: todo.id })} />
-                <PriorityBadge priority={todo.priority} />
-              </li>
-            {/each}
-          </ul>
-        {:else}
-          <EmptyState message="No open todos." />
-        {/if}
-      </section>
-    {/if}
+    <section class="section">
+      <div class="section-header"><h4>Open todos <span class="count">{peeked.todos.length}</span></h4></div>
+      {#if peeked.todos.length > 0}
+        <ul class="list">
+          {#each peeked.todos as todo (todo.id)}
+            <li class="list-row">
+              <StatusDot status={todo.status} />
+              <TodoTitle title={todo.title} truncate onEdit={() => openPopup('todo', { todo: todo.id })} />
+              <PriorityBadge priority={todo.priority} />
+            </li>
+          {/each}
+        </ul>
+      {:else}
+        <EmptyState message="No open todos." />
+      {/if}
+    </section>
 
     <section class="section">
       <div class="section-header"><h4>Docs <span class="count">{peeked.docs.length}</span></h4></div>

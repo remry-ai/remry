@@ -11,7 +11,7 @@
   import OwnedWork from '$lib/goal/components/OwnedWork.svelte';
   import AtAGlance from '$lib/person/components/AtAGlance.svelte';
   import { model } from '$lib/stores/notebook-model';
-  import { fieldPatch, fieldText } from '$lib/person/fields';
+  import { fieldPatch, fieldText, fieldsFor } from '$lib/person/fields';
   import type { PersonDetail } from '$shared/types/person';
   import type { GroupSummary } from '$shared/types/groups';
   import type { PersonFieldDescriptor } from '$shared/modules/types';
@@ -100,7 +100,7 @@
           {#if meError}<span class="inline-error">{meError}</span>{/if}
         </dd>
       </div>
-      {#each $model.personFields as field (`${field.module}.${field.key}`)}
+      {#each fieldsFor($model, [person.extensions]) as field (`${field.module}.${field.key}`)}
         {@const text = fieldText(person.extensions, field)}
         <div>
           <dt>{field.label}</dt>
@@ -196,7 +196,7 @@
   {/snippet}
 
   {#snippet renderAssetHeader()}
-    {@const subtitle = $model.personFields.filter((f) => f.input === 'text').map((f) => fieldText(person.extensions, f)).find(Boolean)}
+    {@const subtitle = fieldsFor($model, [person.extensions]).filter((f) => f.input === 'text').map((f) => fieldText(person.extensions, f)).find(Boolean)}
     {#if subtitle}<span class="asset-h-meta">{subtitle}</span>{/if}
   {/snippet}
 

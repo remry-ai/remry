@@ -1,11 +1,14 @@
 <script lang="ts">
-  // Create a notebook (name and sections; the server makes its id from the name), or rename one, which
-  // shows only the name: the id never changes, and sections have their own form (SectionsForm).
+  // Create a notebook (name, pages and People sections; the server makes its id from the name), or rename one, which
+  // shows only the name: the id never changes, and the rest has its own forms (PagesForm, and Edit sections on People).
   import { trpc } from '$shared/trpc/client';
   import type { NotebookInfo } from '$shared/types/notebook';
-  import type { ModuleId } from '$shared/modules/types';
-  import { DEFAULT_SECTIONS, SECTION_PRESETS } from '$shared/modules/sections';
-  import SectionPicker from './SectionPicker.svelte';
+  import type { PageId } from '$shared/modules/types';
+  import { PREDEFINED_KINDS } from '$shared/modules/model';
+  import { resolvePeopleSections } from '$shared/modules/people-sections';
+  import { DEFAULT_PRESET, SETUP_PRESETS, type SetupPreset } from '$shared/modules/setup';
+  import PeopleSectionsEditor from '$lib/person/components/PeopleSectionsEditor.svelte';
+  import PagePicker from './PagePicker.svelte';
   import Field from '$lib/ui/Field.svelte';
   import { submit } from '$lib/ui/submit';
 
@@ -20,9 +23,13 @@
 
   // Follows `initial` (another notebook to rename) until the user types.
   let name = $derived(initial?.name ?? '');
-  let sections = $state.raw<readonly ModuleId[]>(DEFAULT_SECTIONS);
-  // A preset only fills in the checkboxes; changing one leaves it.
-  const isPreset = (preset: readonly ModuleId[]): boolean => preset.join() === sections.join();
+  let pages = $state.raw<readonly PageId[]>(DEFAULT_PRESET.pages);
+  let people = $state.raw<readonly string[]>(DEFAULT_PRESET.people);
+  // A preset only fills these in; changing one leaves it.
+  const isPicked = (preset: SetupPreset): boolean => preset.pages.join() === pages.join() && preset.people.join() === people.join();
+  const pick = (preset: SetupPreset) => { pages = preset.pages; people = preset.people; };
+  // A new notebook has no kinds yet, so every section but the org chart is a predefined one.
+  const everySection = resolvePeopleSections({ shown: [], hidden: [] }, [], PREDEFINED_KINDS).hidden;
   let submitting = $state(false);
   let error = $state('');
 
@@ -31,7 +38,7 @@
     error = '';
     const outcome = initial
       ? await submit(() => trpc().notebook.rename.mutate({ id: initial.id, name: name.trim() }))
-      : await submit(() => trpc().notebook.create.mutate({ name: name.trim(), sections: [...sections] }));
+      : await submit(() => trpc().notebook.create.mutate({ name: name.trim(), pages: [...pages], people: [...people] }));
     submitting = false;
     if (!outcome.ok) {
       error = outcome.error;
@@ -48,15 +55,14 @@
     {/snippet}
   </Field>
   {#if !initial}
-    <div class="sections">
-      <div class="sections-head">
-        <span class="label">Sections</span>
-        {#each SECTION_PRESETS as preset (preset.id)}
-          <button type="button" class="btn sm" aria-pressed={isPreset(preset.sections)} onclick={() => { sections = preset.sections; }}>{preset.name}</button>
-        {/each}
-      </div>
-      <SectionPicker value={sections} onChange={(next) => { sections = next; }} />
+    <div class="presets">
+      <span class="label">Start with</span>
+      {#each SETUP_PRESETS as preset (preset.id)}
+        <button type="button" class="btn sm" aria-pressed={isPicked(preset)} onclick={() => pick(preset)}>{preset.name}</button>
+      {/each}
     </div>
+    <PagePicker value={pages} onChange={(next) => { pages = next; }} />
+    <PeopleSectionsEditor sections={everySection} shown={people} onChange={(next) => { people = next; }} />
   {/if}
 
   {#if error}<p class="form-error">{error}</p>{/if}
@@ -72,8 +78,7 @@
 </form>
 
 <style lang="scss">
-  .sections { display: grid; gap: var(--sp-3); }
-  .sections-head { display: flex; align-items: center; gap: var(--sp-2); }
+  .presets { display: flex; align-items: center; gap: var(--sp-2); }
   .label { margin-right: auto; font-size: var(--fs-sm); font-weight: 500; }
   .btn[aria-pressed='true'] { border-color: var(--accent); color: var(--accent); }
 </style>

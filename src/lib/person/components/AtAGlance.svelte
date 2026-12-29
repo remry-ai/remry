@@ -7,7 +7,6 @@
   import MarkdownRenderer from '$lib/common/MarkdownRenderer.svelte';
   import EmptyState from '$lib/ui/EmptyState.svelte';
   import { glanceItems } from '$lib/person/at-a-glance';
-  import { model } from '$lib/stores/notebook-model';
   import { timeAgo } from '$lib/home/utils';
   import type { TodoStatus } from '$lib/todo/utils';
 
@@ -59,10 +58,10 @@
   </div>
 
   {#if glance.openTodos.length === 0 && glance.notes.length === 0}
-    <EmptyState message={$model.shows('TODO') ? 'No open todos or notes yet.' : 'No notes yet.'}>
+    <EmptyState message="No open todos or notes yet.">
       {#if canAdd}
         <button type="button" class="btn link sm" onclick={onAddNote}>+ Add note</button>
-        {#if $model.shows('TODO')}<button type="button" class="btn link sm" onclick={onAddTodo}>+ Add todo</button>{/if}
+        <button type="button" class="btn link sm" onclick={onAddTodo}>+ Add todo</button>
       {/if}
     </EmptyState>
   {/if}
@@ -92,7 +91,7 @@
         <div class="add">
           {#if hasTodos}
             <button type="button" class="btn link sm" onclick={onAddNote}>+ Add note</button>
-          {:else if $model.shows('TODO')}
+          {:else}
             <button type="button" class="btn link sm" onclick={onAddTodo}>+ Add todo</button>
           {/if}
         </div>

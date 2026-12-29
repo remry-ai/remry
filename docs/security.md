@@ -30,7 +30,7 @@ Logs go to `~/Library/Logs/Remry/` on macOS, `<data folder>\Logs` on Windows and
 | Path | Format | Contents |
 |---|---|---|
 | `settings.json` | JSON, written with mode `0600` (`src/shared/settings/server/root-settings.server.ts:39`) | Default notebook, license key, tailnet name, chosen AI assistant CLI |
-| `Notebooks/<id>/notebook.json` | JSON | The notebook's name and sections |
+| `Notebooks/<id>/notebook.json` | JSON | The notebook's name, which pages it has on, and its People page's sections |
 | `Notebooks/<id>/working-notes.db` (plus `-wal`, `-shm`) | SQLite in WAL mode (`src/shared/db/libsql.server.ts:45`) | All notebook content: people, groups, projects, goals, notes, docs, wiki pages, todos, comments, saved chats with the assistant (`page_chat`) |
 | `Notebooks/<id>/files/` | The files as uploaded | Uploaded PDFs and images, editor images, branding images |
 | `Backups/<id>/` | SQLite copies plus files and `manifest.json` | Snapshots (see Backups) |

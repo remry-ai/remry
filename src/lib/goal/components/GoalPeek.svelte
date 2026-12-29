@@ -1,5 +1,4 @@
 <script lang="ts">
-  import type { NotebookModel } from '$shared/modules/model';
   import { model } from '$lib/stores/notebook-model';
   import { BODY_LABELS } from '$shared/types/body-types';
   // A goal's summary in a side peek: status, owner, period, progress, the latest
@@ -54,12 +53,12 @@
   let loaded = $state.raw<{ readonly id: string; readonly value: Peeked } | null>(null);
   let failed = $state.raw<{ readonly id: string; readonly message: string } | null>(null);
 
-  const load = async (goalId: string, notebook: NotebookModel): Promise<Peeked | string> => {
+  const load = async (goalId: string): Promise<Peeked | string> => {
     const client = trpc();
     const input = { entityType: 'GOAL' as const, entityId: goalId };
     const [goal, todos, docs] = await Promise.all([
       client.goal.get.query({ id: goalId }),
-      notebook.shows('TODO') ? client.todo.forEntity.query(input) : [],
+      client.todo.forEntity.query(input),
       client.doc.list.query(input)
     ]);
     if (!goal.ok) return goal.error.message;
@@ -76,7 +75,7 @@
     const goalId = id;
     if (popupOpen) return;
     let stale = false;
-    load(goalId, $model).then(
+    load(goalId).then(
       (result) => {
         if (stale) return;
         if (typeof result === 'string') failed = { id: goalId, message: result };
@@ -183,24 +182,22 @@
       </section>
     {/if}
 
-    {#if $model.shows('TODO')}
-      <section class="section">
-        <div class="section-header"><h4>Open todos <span class="count">{peeked.todos.length}</span></h4></div>
-        {#if peeked.todos.length > 0}
-          <ul class="list">
-            {#each peeked.todos as todo (todo.id)}
-              <li class="list-row">
-                <StatusDot status={todo.status} />
-                <TodoTitle title={todo.title} truncate onEdit={() => openPopup('todo', { todo: todo.id })} />
-                <PriorityBadge priority={todo.priority} />
-              </li>
-            {/each}
-          </ul>
-        {:else}
-          <EmptyState message="No open todos." />
-        {/if}
-      </section>
-    {/if}
+    <section class="section">
+      <div class="section-header"><h4>Open todos <span class="count">{peeked.todos.length}</span></h4></div>
+      {#if peeked.todos.length > 0}
+        <ul class="list">
+          {#each peeked.todos as todo (todo.id)}
+            <li class="list-row">
+              <StatusDot status={todo.status} />
+              <TodoTitle title={todo.title} truncate onEdit={() => openPopup('todo', { todo: todo.id })} />
+              <PriorityBadge priority={todo.priority} />
+            </li>
+          {/each}
+        </ul>
+      {:else}
+        <EmptyState message="No open todos." />
+      {/if}
+    </section>
 
     <section class="section">
       <div class="section-header"><h4>Docs <span class="count">{peeked.docs.length}</span></h4></div>

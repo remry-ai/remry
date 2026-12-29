@@ -18,7 +18,7 @@ import { requireRoute } from '$lib/modules/guard';
 import type { LayoutServerLoad } from './$types';
 
 export const load: LayoutServerLoad = async ({ locals, url }) => {
-  // Pages a module owns (/app/goals, /app/orgmap) aren't there in a notebook without it.
+  // Projects and Goals aren't there in a notebook that has them off.
   requireRoute(locals.notebook, url.pathname);
   const reg = await getReadyRegistry(locals.notebook.id);
   const [defaultBranding, drawings, notebooks, license, llm] = await Promise.all([

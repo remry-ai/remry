@@ -24,7 +24,7 @@ import type { SyncRunner } from '$shared/types/sync-now';
 export interface Context {
   readonly reg: Registry;
   readonly notebook: NotebookInfo;
-  /** What the notebook is made of: the core plus its sections' modules. */
+  /** What the notebook is made of: the core, the pages it has on, and what its People sections bring. */
   readonly model: NotebookModel;
   readonly notebooks: NotebookStore;
   /**
@@ -43,7 +43,7 @@ export interface Context {
 export const createNotebookContext = async (notebook: NotebookInfo): Promise<Context> => ({
   reg: await getReadyRegistry(notebook.id),
   notebook,
-  model: notebookModel(notebook.sections),
+  model: notebookModel(notebook),
   notebooks: getNotebookStore(),
   surface: 'tool',
   license: () => currentLicense()

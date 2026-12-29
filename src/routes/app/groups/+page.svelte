@@ -26,6 +26,7 @@
 
 <div class="page">
   <PageHeader title={current?.plural ?? 'Groups'} description="Teams, departments, families, friends: any set of people, of a kind this notebook defines.">
+    <a class="btn" href="/app/people">Back to people</a>
     <a class="btn" href="/app/groups/kinds">Group kinds</a>
     <button type="button" class="btn primary" onclick={() => openPopup('new-group')} disabled={kinds.length === 0}>Add {current?.name.toLowerCase() ?? 'group'}</button>
   </PageHeader>

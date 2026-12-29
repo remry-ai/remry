@@ -1,6 +1,6 @@
 <script lang="ts">
   // The chevron beside the notebook title in the top bar: the notebooks, then
-  // links to create and manage notebooks, then this notebook's Sections, Branding and Import (rarely
+  // links to create and manage notebooks, then this notebook's Pages, Branding and Import (rarely
   // used, so kept out of the pages), and the
   // computer-wide AI assistant choice and License page (kept here rather than in the nav,
   // which has little room).
@@ -27,10 +27,9 @@
     })),
     { label: 'New notebook…', divided: true, onSelect: () => { openPopup('new-notebook'); } },
     { label: 'Manage notebooks', href: '/app/notebooks' },
-    { label: 'Sections', href: `/app/notebooks?popup=notebook-sections&sections=${encodeURIComponent(current.id)}`, divided: true },
+    { label: 'Pages', href: `/app/notebooks?popup=notebook-pages&pages=${encodeURIComponent(current.id)}`, divided: true },
     { label: 'Branding', href: '/app/branding' },
-    // Markdown comes in as wiki pages.
-    ...(current.sections.includes('wiki') ? [{ label: 'Import…', onSelect: () => { openPopup('import'); } }] : []),
+    { label: 'Import…', onSelect: () => { openPopup('import'); } },
     { label: 'AI assistant…', divided: true, onSelect: () => { openPopup(LLM_POPUP); } },
     { label: 'Other devices', href: '/app/other-devices' },
     { label: 'License', href: '/app/license' }

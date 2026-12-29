@@ -4,7 +4,7 @@ import type { EntityType, TodoRecurrence, TodoStatus } from '$shared/types/enums
 import type { HomeTodoPage, HomeTodoSort, RecentUpdate, UpdateKind } from '$shared/types/home';
 import { docPath, entityPath } from '$shared/utils/entity';
 import { notebookModel, type NotebookModel } from '$shared/modules/model';
-import { MODULE_IDS } from '$shared/modules/types';
+import { DEFAULT_SETUP } from '$shared/modules/setup';
 import { ENTITY_DESCRIPTORS } from '$shared/entities/descriptors';
 import { resolveEntityLabels } from '$api/_entity-labels';
 import { loadArchivedIds, notAttachedToArchived } from '$api/_archive';
@@ -122,13 +122,13 @@ export const listOpenTodos = async (
   });
 };
 
-/** Every section on, for callers without a notebook's model. */
-const EVERYTHING = notebookModel(MODULE_IDS);
+/** Every page on, for callers without a notebook's model. */
+const EVERYTHING = notebookModel(DEFAULT_SETUP);
 
 export const listRecentUpdates = async (
   reg: Pick<Registry, 'prisma'>,
   limit = 30,
-  /** Leaves out what's in, or attached to, a section the notebook has off. */
+  /** Leaves out what's on, or attached to, a page the notebook has off. */
   model: Pick<NotebookModel, 'shows' | 'entityTypes'> = EVERYTHING
 ): Promise<Result<readonly RecentUpdate[]>> => {
   const recent = { orderBy: { updatedAt: 'desc' as const }, take: limit };
@@ -143,10 +143,10 @@ export const listRecentUpdates = async (
     p.group.findMany(active),
     model.shows('PROJECT') ? p.project.findMany(active) : [],
     model.shows('GOAL') ? p.goal.findMany(titled) : [],
-    model.shows('PAGE') ? p.page.findMany(titled) : [],
+    p.page.findMany(titled),
     p.doc.findMany({ ...recent, where: attached, select: { id: true, title: true, entityType: true, entityId: true, createdAt: true, updatedAt: true } }),
     p.note.findMany({ ...recent, where: { entityType: { not: 'PERSON' }, ...attached } }),
-    model.shows('TODO') ? p.todo.findMany({ ...recent, where: attached }) : []
+    p.todo.findMany({ ...recent, where: attached })
   ]);
 
   const parentOf = (x: { entityType: string; entityId: string }) => ({

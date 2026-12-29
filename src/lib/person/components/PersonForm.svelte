@@ -6,7 +6,7 @@
   import DeleteEntityButton from '$lib/common/DeleteEntityButton.svelte';
   import { submit } from '$lib/ui/submit';
   import { model } from '$lib/stores/notebook-model';
-  import { fieldRaw } from '$lib/person/fields';
+  import { fieldRaw, fieldsFor } from '$lib/person/fields';
   import type { PersonExtensions, PersonExtensionsPatch } from '$shared/types/person';
 
   interface PersonData {
@@ -33,10 +33,10 @@
   const { initial = {}, personOptions, onSuccess, onCancel, onDelete }: Props = $props();
 
   const isEdit = $derived(!!initial.id);
-  const fields = $derived($model.personFields.filter((f) => f.input !== 'person' || personOptions));
+  const fields = $derived(fieldsFor($model, [initial.extensions ?? {}]).filter((f) => f.input !== 'person' || personOptions));
 
   const startValues = (): Record<string, string> =>
-    Object.fromEntries($model.personFields.map((f) => [`${f.module}.${f.key}`, fieldRaw(initial.extensions ?? {}, f) ?? '']));
+    Object.fromEntries(fieldsFor($model, [initial.extensions ?? {}]).map((f) => [`${f.module}.${f.key}`, fieldRaw(initial.extensions ?? {}, f) ?? '']));
 
   let name = $state(initial.name ?? '');
   let email = $state(initial.email ?? '');

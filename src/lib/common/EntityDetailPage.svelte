@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { model } from '$lib/stores/notebook-model';
   import Menu from '$lib/ui/Menu.svelte';
   import { planEntityBreadcrumb } from '$lib/common/breadcrumb';
   import EntityPeek from '$lib/common/EntityPeek.svelte';
@@ -402,7 +401,7 @@
     });
   });
   $effect(() => {
-    rightPanelTodos.set($model.shows('TODO') ? { todos, onCreate: openNewTodo, onEdit: openEditTodo } : null);
+    rightPanelTodos.set({ todos, onCreate: openNewTodo, onEdit: openEditTodo });
   });
   // The chat tab reads the page as the user sees it: the center pane, then the notes.
   let centerEl: HTMLDivElement | undefined = $state();

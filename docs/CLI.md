@@ -102,7 +102,7 @@ remry goal.addProject --goalId <goal> --projectId <project>
 ```
 
 **Relations.** `relation.add` links any two entities (people, groups, projects, goals,
-pages, docs, notes and todos) as RELATED or DEPENDS_ON (and, between two people with the personal section on, partner, parent, sibling or friend):
+pages, docs, notes and todos) as RELATED or DEPENDS_ON (and, between two people, once Family or Friends is on the People page, partner, parent, sibling or friend):
 
 ```bash
 remry relation.add --fromType GROUP --fromId <platform> --toType PAGE --toId <datadog> \
@@ -163,7 +163,7 @@ remry entity.delete --entityType NOTE --id <note>
 `entity.archive` works on people, groups, projects, goals and pages, and `entity.delete` on those
 plus todos, docs, notes and links.
 
-An archived entity disappears from every `list`, from the org map, from the home feed and from the
+An archived entity disappears from every `list`, from the People page, from the home feed and from the
 todo list. `get` still returns it. Any write to it — **or to anything attached to it** — fails with
 an error telling you to unarchive it first.
 

@@ -35,7 +35,7 @@
 
   let choice = $state('RELATED:out');
   let options = $state<readonly EntityOption[]>([]);
-  // Leaves out types in a section that's off.
+  // Leaves out types on a page that's off.
   const shown = $derived(options.filter((o) => $model.shows(o.scope)));
   let loading = $state(true);
   let loadError = $state('');

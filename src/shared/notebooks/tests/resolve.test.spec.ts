@@ -1,11 +1,11 @@
-import { DEFAULT_SECTIONS } from '$shared/modules/sections';
+import { DEFAULT_SETUP } from '$shared/modules/setup';
 import { describe, it, expect } from 'vitest';
 import { notebookFromEnv, resolveNotebook, type NotebookChoices } from '../resolve';
 
 const notebooks = [
-  { id: 'work-work', name: 'Work', sections: DEFAULT_SECTIONS, createdAt: '' },
-  { id: 'garden', name: 'Garden', sections: DEFAULT_SECTIONS, createdAt: '' },
-  { id: 'side', name: 'Side project', sections: DEFAULT_SECTIONS, createdAt: '' }
+  { id: 'work-work', name: 'Work', ...DEFAULT_SETUP, createdAt: '' },
+  { id: 'garden', name: 'Garden', ...DEFAULT_SETUP, createdAt: '' },
+  { id: 'side', name: 'Side project', ...DEFAULT_SETUP, createdAt: '' }
 ];
 
 const pick = (choices: Partial<NotebookChoices>): string => {

@@ -139,17 +139,15 @@ const ownedLinks = async (reg: Pick<Registry, 'prisma'>, type: FocusType, id: st
 const structuralLinks = async (
   reg: Pick<Registry, 'prisma'>,
   type: FocusType,
-  id: string,
-  model: NotebookModel
+  id: string
 ): Promise<FocusLink[]> => {
   const p = reg.prisma;
   const named = { select: { id: true, name: true } };
   switch (type) {
     case 'PERSON': {
-      // Every group the person is in, under its kind's name (Team, Family), and what the notebook's modules add.
+      // Every group the person is in, under its kind's name (Team, Family), and what people modules add.
       const groups = await listPersonGroups(reg, id);
-      const extensions = Object.values(PERSON_EXTENSIONS).filter((ext) => model.has(ext.module));
-      const extended = await Promise.all(extensions.map((ext) => ext.structuralLinks(reg, id)));
+      const extended = await Promise.all(Object.values(PERSON_EXTENSIONS).map((ext) => ext.structuralLinks(reg, id)));
       return [
         ...groups.map((g) => ({ label: g.kindName, rank: MEMBERSHIP_RANK, node: focusNode('GROUP', g.id, g.name) })),
         ...extended.flat(),
@@ -225,7 +223,7 @@ const loadLinks = async (
 ): Promise<Result<readonly FocusLink[]>> => {
   const [relations, structural] = await Promise.all([
     listRelationsForEntity(reg, target.type, target.id),
-    structuralLinks(reg, target.type, target.id, model)
+    structuralLinks(reg, target.type, target.id)
   ]);
   if (!relations.ok) return relations;
 
@@ -243,7 +241,7 @@ const loadLinks = async (
   ));
 };
 
-/** The notebook's model decides which types show (none in a section that's off) and which modules add links. */
+/** The notebook's model decides which types show (none on a page that's off) and which modules add links. */
 export const getFocusGraph = async (
   reg: Pick<Registry, 'prisma'>,
   model: NotebookModel,

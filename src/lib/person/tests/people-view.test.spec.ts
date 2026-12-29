@@ -1,20 +1,20 @@
-import { notebookModel } from '$shared/modules/model';
 import { describe, it, expect } from 'vitest';
-import { defaultPeopleFocus, parsePeopleView } from '../people-view';
-
-const work = notebookModel(['org', 'projects']);
-const home = notebookModel(['personal']);
+import { defaultPeopleFocus, defaultPeopleView, parsePeopleView, peopleViews } from '../people-view';
 
 describe('parsePeopleView', () => {
-  it('opens a home notebook on the graph and a work notebook on the table', () => {
-    expect(parsePeopleView(null, home)).toBe('graph');
-    expect(parsePeopleView(null, work)).toBe('table');
+  const parse = (value: string | null, hasWork = true, hasSections = true) =>
+    parsePeopleView(value, peopleViews(hasWork), defaultPeopleView(hasSections));
+
+  it('opens on the sections, or on everyone when none are shown', () => {
+    expect(parse(null)).toBe('sections');
+    expect(parse(null, true, false)).toBe('table');
   });
 
-  it('keeps an asked-for view and ignores an unknown one', () => {
-    expect(parsePeopleView('table', home)).toBe('table');
-    expect(parsePeopleView('graph', work)).toBe('graph');
-    expect(parsePeopleView('map', home)).toBe('graph');
+  it('keeps an asked-for view and ignores one it doesn\'t have', () => {
+    expect(parse('graph')).toBe('graph');
+    expect(parse('work')).toBe('work');
+    expect(parse('work', false)).toBe('sections');
+    expect(parse('map')).toBe('sections');
   });
 });
 

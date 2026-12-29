@@ -8,7 +8,7 @@ import { error } from '@sveltejs/kit';
 export const load: PageServerLoad = async ({ fetch, params, locals }) => {
   const client = trpc(fetch);
   // goal.* is refused in a notebook with goals off, and a refused call throws.
-  const model = notebookModel(locals.notebook.sections);
+  const model = notebookModel(locals.notebook);
   const withGoals = model.shows('GOAL');
   const [result, allProjects, allGoals, linkedGoals, ownerOptions, assets] = await Promise.all([
     client.project.get.query({ id: params.id }),
@@ -17,7 +17,7 @@ export const load: PageServerLoad = async ({ fetch, params, locals }) => {
     withGoals ? client.goal.list.query({ closed: 'include' }) : null,
     withGoals ? client.goal.list.query({ projectId: params.id, closed: 'include' }) : null,
     loadOwnerOptions(client),
-    loadEntityAssets(client, 'PROJECT', params.id, model.shows('TODO'))
+    loadEntityAssets(client, 'PROJECT', params.id)
   ]);
   if (!result.ok) throw error(404, 'Project not found');
   return {

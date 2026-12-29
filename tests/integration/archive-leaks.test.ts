@@ -1,7 +1,7 @@
 // Archived entities stay out of every read that reaches them through a relation: a lead and
 // reports, group members and a person's groups, a group's owner and the groups a person
 // owns, sub-projects, sub-goals, sub-pages, a goal's
-// projects, the Related list, counts, the org map and the home graph. The test links one
+// projects, the Related list, counts, the People page and the home graph. The test links one
 // archived entity of each type (and a doc on an archived project) to active ones, archives
 // them, then reads everything around the active ones and fails if an archived id shows up
 // anywhere in the output. A new read that forgets `ACTIVE` (src/api/_archive.ts) fails here
@@ -87,7 +87,7 @@ describe('archived entities', () => {
       'goal.list': () => api.goal.list({}),
       'page.get': () => api.page.get({ id: page.id }),
       'page.list': () => api.page.list({}),
-      'org map groups': () => listGroupsWithMembers(getRegistry(TEST_NOTEBOOK)),
+      'People page groups': () => listGroupsWithMembers(getRegistry(TEST_NOTEBOOK)),
       'home.graph': () => api.home.graph({ focusType: 'PERSON', focusId: ada.id }),
       ...Object.fromEntries((['PERSON', 'GROUP', 'PROJECT', 'GOAL', 'PAGE'] as const).map((entityType) => {
         const entityId = { PERSON: ada.id, GROUP: team.id, PROJECT: project.id, GOAL: goal.id, PAGE: page.id }[entityType];

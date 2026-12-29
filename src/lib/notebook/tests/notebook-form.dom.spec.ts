@@ -1,10 +1,10 @@
-// The New notebook form sends the name and the sections picked in it to notebook.create, and no id.
+// The New notebook form sends the name, pages and People sections picked in it to notebook.create, and no id.
 
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { flushSync, mount, unmount, tick } from 'svelte';
 
-const create = vi.fn((input: { readonly name: string; readonly sections: readonly string[] }) =>
-  Promise.resolve({ ok: true, value: { id: 'family', name: input.name, sections: input.sections, createdAt: '2026-11-23T00:00:00.000Z' } }));
+const create = vi.fn((input: { readonly name: string; readonly pages: readonly string[]; readonly people: readonly string[] }) =>
+  Promise.resolve({ ok: true, value: { id: 'family', name: input.name, pages: input.pages, people: { shown: input.people, hidden: [] }, createdAt: '2026-11-23T00:00:00.000Z' } }));
 
 vi.mock('$shared/trpc/client', () => ({ trpc: () => ({ notebook: { create: { mutate: create } } }) }));
 
@@ -48,23 +48,25 @@ describe('NotebookForm', () => {
     expect(onSuccess).toHaveBeenCalledOnce();
   };
 
-  it('creates a notebook with the Work sections unless others are picked', async () => {
+  it('creates a notebook with the Work setup unless others are picked', async () => {
     await save(open());
-    expect(create).toHaveBeenCalledWith({ name: 'Family', sections: ['org', 'projects', 'goals', 'wiki', 'todos'] });
+    expect(create).toHaveBeenCalledWith({ name: 'Family', pages: ['projects', 'goals'], people: ['ORG_CHART', 'DEPARTMENT', 'TEAM', 'VENDOR', 'CLIENT'] });
   });
 
-  it('fills the checkboxes in from a preset, which can then be changed', async () => {
+  it('fills the form in from a preset, which can then be changed', async () => {
     const onSuccess = open();
     click(preset('Home'));
     expect(preset('Home')?.getAttribute('aria-pressed')).toBe('true');
     click(document.body.querySelector('input[name="goals"]'));
-    click(document.body.querySelector('input[name="wiki"]'));
+    click(document.body.querySelector('input[name="SERVICE"]'));
+    click(document.body.querySelector('input[name="TEAM"]'));
+    click(document.body.querySelector('button[aria-label="Move Friend groups up"]'));
     expect(preset('Home')?.getAttribute('aria-pressed')).toBe('false');
     await save(onSuccess);
-    expect(create).toHaveBeenCalledWith({ name: 'Family', sections: ['projects', 'goals', 'todos', 'personal'] });
+    expect(create).toHaveBeenCalledWith({ name: 'Family', pages: ['projects', 'goals'], people: ['FRIENDS', 'FAMILY', 'TEAM'] });
   });
 
-  it('leaves the sections out when renaming', () => {
+  it('asks only for the name when renaming', () => {
     form = mount(NotebookForm, { target: document.body, props: { initial: { id: 'work', name: 'Work' }, onSuccess: vi.fn() } });
     flushSync();
     expect(document.body.querySelector('input[type="checkbox"]')).toBeNull();

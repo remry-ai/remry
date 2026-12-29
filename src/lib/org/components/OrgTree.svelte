@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onMount, tick, untrack, type Snippet } from 'svelte';
+  import { onMount, tick, untrack } from 'svelte';
   import OrgLevel from './OrgLevel.svelte';
   import SearchPicker from '$lib/ui/SearchPicker.svelte';
   import { pathToPerson, type OrgTreeNode } from '$lib/org/org-tree';
@@ -11,11 +11,9 @@
     readonly onEdit: (id: string) => void;
     /** The open notebook, whose chart's open leads this browser remembers. */
     readonly notebookId: string;
-    /** Extra controls at the far right, after "Jump to person" (the Org Map's view toggle). */
-    readonly tools?: Snippet;
   }
 
-  const { roots, groupsByPerson, onEdit, notebookId, tools }: Props = $props();
+  const { roots, groupsByPerson, onEdit, notebookId }: Props = $props();
 
   // Bumping this remounts the chart, opened along `openPath`.
   let resetVersion = $state(0);
@@ -78,7 +76,6 @@
     <div class="jump">
       <SearchPicker label="Jump to person" placeholder="Jump to person…" options={people} onPick={jumpTo} persistent />
     </div>
-    {#if tools}{@render tools()}{/if}
   </div>
 </div>
 <div class="scroller">

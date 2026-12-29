@@ -1,13 +1,12 @@
 // A notebook is a separate local database and files folder: work, or a personal project.
 
-import type { ModuleId } from '$shared/modules/types';
+import type { NotebookSetup } from '$shared/modules/setup';
 
-export interface NotebookInfo {
+/** With its setup: the pages it has on, and its People sections. */
+export interface NotebookInfo extends NotebookSetup {
   /** Folder name, `--notebook` value and `?notebook=` value. Never changes. */
   readonly id: string;
   readonly name: string;
-  /** The sections it has on (`$shared/modules`), in nav order. */
-  readonly sections: readonly ModuleId[];
   /** ISO timestamp. */
   readonly createdAt: string;
 }

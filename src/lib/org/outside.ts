@@ -1,5 +1,5 @@
-// Who on the org map is an outside contact: someone at a vendor or client (a group of an
-// external kind) and nowhere in the org itself. They're listed under Outside, not as roots
+// Who is an outside contact: someone at a vendor or client (a group of an
+// external kind) and nowhere in the org itself. They're listed with their company, not as roots
 // of the reporting lines. Pure.
 
 export interface OutsidePerson {

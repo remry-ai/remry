@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import type { NotebookStore } from '$shared/notebooks/store.server';
-import { DEFAULT_SECTIONS } from '$shared/modules/sections';
+import { DEFAULT_SETUP } from '$shared/modules/setup';
 import type { NotebookInfo } from '$shared/types/notebook';
-import { createNotebook, listNotebooks, renameNotebook, setDefaultNotebook, setNotebookSections } from '../operations';
+import { createNotebook, listNotebooks, renameNotebook, setDefaultNotebook, setNotebookPages, setPeopleSections } from '../operations';
 
 const memoryStore = (initial: readonly NotebookInfo[], defaultId: string | null): NotebookStore => {
   const notebooks = [...initial];
@@ -16,9 +16,9 @@ const memoryStore = (initial: readonly NotebookInfo[], defaultId: string | null)
       const i = notebooks.findIndex((n) => n.id === id);
       notebooks[i] = { ...notebooks[i]!, name };
     },
-    setSections: async (id, sections) => {
+    setSetup: async (id, setup) => {
       const i = notebooks.findIndex((n) => n.id === id);
-      notebooks[i] = { ...notebooks[i]!, sections };
+      notebooks[i] = { ...notebooks[i]!, ...setup };
     },
     getDefault: async () => currentDefault,
     setDefault: async (id) => {
@@ -27,8 +27,8 @@ const memoryStore = (initial: readonly NotebookInfo[], defaultId: string | null)
   };
 };
 
-const WORK: NotebookInfo = { id: 'work-work', name: 'Work', sections: DEFAULT_SECTIONS, createdAt: '2026-01-01T00:00:00.000Z' };
-const GARDEN: NotebookInfo = { id: 'garden', name: 'Garden', sections: ['projects', 'wiki', 'todos', 'personal'], createdAt: '2026-02-01T00:00:00.000Z' };
+const WORK: NotebookInfo = { id: 'work-work', name: 'Work', ...DEFAULT_SETUP, createdAt: '2026-01-01T00:00:00.000Z' };
+const GARDEN: NotebookInfo = { id: 'garden', name: 'Garden', pages: ['projects'], people: { shown: ['FAMILY'], hidden: [] }, createdAt: '2026-02-01T00:00:00.000Z' };
 
 const deps = () => ({ notebooks: memoryStore([WORK, GARDEN], 'work-work'), now: () => new Date('2026-09-13T12:00:00Z') });
 
@@ -44,7 +44,7 @@ describe('notebook operations', () => {
   it('creates a notebook with an id made from its name, or the id given', async () => {
     const d = deps();
     const made = await createNotebook(d, { name: '  Side Project ' });
-    expect(made.ok && made.value).toEqual({ id: 'side-project', name: 'Side Project', sections: DEFAULT_SECTIONS, createdAt: '2026-09-13T12:00:00.000Z' });
+    expect(made.ok && made.value).toEqual({ id: 'side-project', name: 'Side Project', ...DEFAULT_SETUP, createdAt: '2026-09-13T12:00:00.000Z' });
     const given = await createNotebook(d, { name: 'Allotment', id: 'plot' });
     expect(given.ok && given.value.id).toBe('plot');
     expect((await d.notebooks.list()).map((n) => n.id)).toEqual(['work-work', 'garden', 'side-project', 'plot']);
@@ -86,23 +86,36 @@ describe('notebook operations', () => {
     expect(await d.notebooks.getDefault()).toBe('garden');
   });
 
-  it('sets up a new notebook for its sections, kept in order', async () => {
+  it('sets up a new notebook with its pages, and its People sections in order', async () => {
     const seeded: string[] = [];
-    const d = { ...deps(), setUpModules: async (id: string, added: readonly string[]) => { seeded.push(`${id}:${added.join('+')}`); } };
+    const d = { ...deps(), seedSections: async (id: string, keys: readonly string[]) => { seeded.push(`${id}:${keys.join('+')}`); } };
     await createNotebook(d, { name: 'Office' });
-    const mixed = await createNotebook(d, { name: 'Mixed', sections: ['personal', 'goals'] });
-    expect(mixed.ok && mixed.value.sections).toEqual(['goals', 'personal']);
-    const bare = await createNotebook(d, { name: 'Bare', sections: [] });
-    expect(bare.ok && bare.value.sections).toEqual([]);
-    expect(seeded).toEqual(['office:org+projects+goals+wiki+todos', 'mixed:goals+personal', 'bare:']);
+    const mixed = await createNotebook(d, { name: 'Mixed', pages: ['goals', 'projects'], people: ['FRIENDS', 'ORG_CHART', 'FRIENDS'] });
+    expect(mixed.ok && [mixed.value.pages, mixed.value.people]).toEqual([['projects', 'goals'], { shown: ['FRIENDS', 'ORG_CHART'], hidden: [] }]);
+    const bad = await createNotebook(d, { name: 'Bad', people: ['TEAMS'] });
+    expect(!bad.ok && bad.error.message).toContain('There is no People section "TEAMS". Sections: ORG_CHART, TEAM');
+    expect(seeded).toEqual(['office:ORG_CHART+DEPARTMENT+TEAM+VENDOR+CLIENT', 'mixed:FRIENDS+ORG_CHART']);
   });
 
-  it('replaces a notebook\'s sections, setting up only the ones just turned on', async () => {
+  it('turns pages on and off, leaving the People sections alone', async () => {
+    const d = deps();
+    expect(await setNotebookPages(d, 'work-work', ['goals'])).toEqual({ ok: true, value: { ...WORK, pages: ['goals'] } });
+    expect((await d.notebooks.list())[0]).toEqual({ ...WORK, pages: ['goals'] });
+    expect((await setNotebookPages(d, 'nope', [])).ok).toBe(false);
+  });
+
+  it('orders the People sections, hides the kinds left out, and seeds only what\'s new', async () => {
     const seeded: (readonly string[])[] = [];
-    const d = { ...deps(), setUpModules: async (_id: string, added: readonly string[]) => { seeded.push(added); } };
-    expect(await setNotebookSections(d, 'work-work', ['personal', 'org'])).toEqual({ ok: true, value: { ...WORK, sections: ['org', 'personal'] } });
-    expect((await d.notebooks.list()).find((n) => n.id === 'work-work')?.sections).toEqual(['org', 'personal']);
-    expect(seeded).toEqual([['personal']]);
-    expect((await setNotebookSections(d, 'nope', [])).ok).toBe(false);
+    const d = {
+      ...deps(),
+      kindsOf: async () => ['TEAM', 'DEPARTMENT', 'VENDOR', 'CLIENT', 'CLUB'],
+      seedSections: async (_id: string, keys: readonly string[]) => { seeded.push(keys); }
+    };
+    const people = { shown: ['CLUB', 'TEAM', 'ORG_CHART', 'FAMILY'], hidden: ['DEPARTMENT', 'VENDOR', 'CLIENT'] };
+    expect(await setPeopleSections(d, 'work-work', people.shown)).toEqual({ ok: true, value: { ...WORK, people } });
+    expect((await d.notebooks.list())[0]?.people).toEqual(people);
+    expect(seeded).toEqual([['CLUB', 'FAMILY']]);
+    const bad = await setPeopleSections(d, 'work-work', ['NOPE']);
+    expect(!bad.ok && bad.error.message).toContain('There is no People section "NOPE"');
   });
 });

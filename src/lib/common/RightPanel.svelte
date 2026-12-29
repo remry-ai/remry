@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { model } from '$lib/stores/notebook-model';
   import { rightPanelNotes, rightPanelPage, rightPanelPeek, rightPanelTab, rightPanelTodos } from '$lib/stores/right-panel';
   import { panelWidth, activeDrawer, openDrawer, closeFloating, hideRightPanel, toggleDrawer } from '$lib/stores/drawers';
   import { clampDrawerWidth, PANEL_MIN_W } from '$lib/common/panel-width';
@@ -27,9 +26,7 @@
   const { floating, open, floatOpen, collapseMedium }: Props = $props();
 
   const TAB_LABELS = { notes: 'notes', done: 'done todos', chat: 'chat', peek: 'peek' } as const;
-  // The Done tab is there only while the notebook has todos on.
-  const tab = $derived($rightPanelTab === 'done' && !$model.shows('TODO') ? 'notes' : $rightPanelTab);
-  const tabLabel = $derived(TAB_LABELS[tab]);
+  const tabLabel = $derived(TAB_LABELS[$rightPanelTab]);
   const doneCount = $derived($rightPanelTodos?.todos.filter((t) => isClosedTodo(t.status)).length ?? 0);
   const toggleLabel = $derived(`${open ? 'Hide' : 'Show'} ${tabLabel}`);
 
@@ -70,30 +67,28 @@
 
   <div class="panel-header">
     <div class="tabs" role="tablist">
-      <button type="button" role="tab" class="tab" class:active={tab === 'notes'} aria-selected={tab === 'notes'} onclick={() => rightPanelTab.set('notes')}>
+      <button type="button" role="tab" class="tab" class:active={$rightPanelTab === 'notes'} aria-selected={$rightPanelTab === 'notes'} onclick={() => rightPanelTab.set('notes')}>
         Notes
       </button>
-      {#if $model.shows('TODO')}
-        <button type="button" role="tab" class="tab" class:active={tab === 'done'} class:empty={doneCount === 0} aria-selected={tab === 'done'} onclick={() => rightPanelTab.set('done')}>
-          Done
-        </button>
-      {/if}
-      <button type="button" role="tab" class="tab" class:active={tab === 'chat'} aria-selected={tab === 'chat'} onclick={() => rightPanelTab.set('chat')}>
+      <button type="button" role="tab" class="tab" class:active={$rightPanelTab === 'done'} class:empty={doneCount === 0} aria-selected={$rightPanelTab === 'done'} onclick={() => rightPanelTab.set('done')}>
+        Done
+      </button>
+      <button type="button" role="tab" class="tab" class:active={$rightPanelTab === 'chat'} aria-selected={$rightPanelTab === 'chat'} onclick={() => rightPanelTab.set('chat')}>
         Chat<ProIcon />
       </button>
       {#if $rightPanelPeek}
-        <button type="button" role="tab" class="tab" class:active={tab === 'peek'} aria-selected={tab === 'peek'} onclick={() => rightPanelTab.set('peek')}>
+        <button type="button" role="tab" class="tab" class:active={$rightPanelTab === 'peek'} aria-selected={$rightPanelTab === 'peek'} onclick={() => rightPanelTab.set('peek')}>
           Peek
         </button>
       {/if}
     </div>
-    {#if tab === 'notes' && $rightPanelNotes?.onStartAdd}
+    {#if $rightPanelTab === 'notes' && $rightPanelNotes?.onStartAdd}
       <button type="button" class="btn ghost sm" onclick={() => $rightPanelNotes?.onStartAdd?.()}>+ Note</button>
     {/if}
   </div>
 
   <!-- Active todos are pinned above the notes, which scroll on their own beneath them. -->
-  <div class="panel-notes" hidden={tab !== 'notes'}>
+  <div class="panel-notes" hidden={$rightPanelTab !== 'notes'}>
     {#if $rightPanelTodos}
       <div class="pinned-todos">
         <TodoWidget todos={$rightPanelTodos.todos} onCreate={$rightPanelTodos.onCreate} onEditTodo={$rightPanelTodos.onEdit} />
@@ -112,7 +107,7 @@
     </div>
   </div>
 
-  <div class="panel-body" hidden={tab !== 'done'}>
+  <div class="panel-body" hidden={$rightPanelTab !== 'done'}>
     {#if $rightPanelTodos}
       <DoneTodos todos={$rightPanelTodos.todos} onEditTodo={$rightPanelTodos.onEdit} />
     {:else}
@@ -121,7 +116,7 @@
   </div>
 
   <!-- Hidden, not unmounted, so switching tabs keeps the conversation. A new page starts a new one. -->
-  <div class="panel-chat" hidden={tab !== 'chat'}>
+  <div class="panel-chat" hidden={$rightPanelTab !== 'chat'}>
     {#if $rightPanelPage}
       {#key $rightPanelPage.entityId}
         <PageChat page={$rightPanelPage} />
@@ -131,7 +126,7 @@
     {/if}
   </div>
 
-  {#if $rightPanelPeek && tab === 'peek'}
+  {#if $rightPanelPeek && $rightPanelTab === 'peek'}
     <div class="panel-peek">
       <div class="peek-header">
         <h3 class="truncate">{$rightPanelPeek.title}</h3>

@@ -14,7 +14,7 @@ import { createCallerFactory } from '../../src/shared/trpc/init';
 import { appRouter } from '../../src/shared/trpc/router';
 import { createNotebookContext } from '../../src/shared/trpc/context.server';
 import { PERSONAL_MODULE } from '../../src/shared/modules/personal';
-import type { ModuleId } from '../../src/shared/modules/types';
+import type { PageId } from '../../src/shared/modules/types';
 import { listRelationsForEntity } from '../../src/api/relation/operations';
 import { createProject } from '../../src/api/project/operations';
 import { OTHER_NOTEBOOK, TEST_NOTEBOOK } from './test-notebooks';
@@ -163,30 +163,29 @@ describe('groups and modules', () => {
     expect(must(await getPerson(r, sasha.id)).ownedGroups.map((g) => g.name)).toEqual(['Fixit Plumbing']);
   });
 
-  it('refuses what\'s in a section the notebook has off', async () => {
-    const caller = async (sections: readonly ModuleId[]) =>
-      createCallerFactory(appRouter)(await createNotebookContext({ id: OTHER_NOTEBOOK, name: 'Other', sections, createdAt: '' }));
-    const home = await caller(['projects', 'wiki', 'todos', 'personal']);
-    await expect(home.goal.create({ title: 'Run a marathon' })).rejects.toThrow(/Goals section/);
-    const orgPatch = await home.person.create({ name: 'Lee', extensions: { org: { title: 'CTO' } } });
-    expect(!orgPatch.ok && orgPatch.error.message).toContain('Org chart section');
-    const work = await caller(['org', 'projects', 'goals', 'wiki', 'todos']);
+  it('refuses what\'s on a page the notebook has off', async () => {
+    const caller = async (pages: readonly PageId[]) =>
+      createCallerFactory(appRouter)(await createNotebookContext({ id: OTHER_NOTEBOOK, name: 'Other', pages, people: { shown: [], hidden: [] }, createdAt: '' }));
+    const home = await caller(['projects']);
+    await expect(home.goal.create({ title: 'Run a marathon' })).rejects.toThrow(/belongs to Goals, which is off/);
+    // A person's fields don't depend on the sections shown.
+    const lee = must(await home.person.create({ name: 'Lee', extensions: { org: { title: 'CTO' } } }));
+    expect(must(await home.person.get({ id: lee.id })).extensions.org?.title).toBe('CTO');
+    const work = await caller(['projects', 'goals']);
     expect((await work.goal.list({})).ok).toBe(true);
 
-    // The calls that take any type refuse the same ones, and search leaves them out.
+    // The calls that take any type refuse the same ones.
     const project = must(await work.project.create({ name: 'Zeppelin refit' }));
-    must(await work.note.add({ entityType: 'PERSON', entityId: must(await work.person.create({ name: 'Ada' })).id, content: 'Zeppelin fan' }));
     const bare = await caller([]);
-    await expect(bare.project.get({ id: project.id })).rejects.toThrow(/Projects section/);
-    await expect(bare.todo.list({})).rejects.toThrow(/Todos section/);
+    await expect(bare.project.get({ id: project.id })).rejects.toThrow(/belongs to Projects, which is off/);
+    expect(Array.isArray(await bare.todo.list({}))).toBe(true);
     const refused = [
       await bare.entity.archive({ entityType: 'PROJECT', id: project.id }),
-      await bare.entity.convert({ entityType: 'PROJECT', id: project.id, to: 'PAGE' }),
-      await bare.entity.import({ files: [{ path: 'a.md', text: '# A' }] })
+      await bare.entity.convert({ entityType: 'PROJECT', id: project.id, to: 'PAGE' })
     ];
-    expect(refused.map((r) => !r.ok && /section, which is off/.test(r.error.message))).toEqual([true, true, true]);
+    expect(refused.map((r) => !r.ok && /Projects, which is off/.test(r.error.message))).toEqual([true, true]);
     const updates = must(await bare.home.updates({}));
-    expect(updates.some((u) => u.kind === 'PROJECT' || u.kind === 'TODO')).toBe(false);
+    expect(updates.some((u) => u.kind === 'PROJECT')).toBe(false);
   });
 });
 

@@ -162,9 +162,9 @@ Remry sits beside your other tools. Linear and Notion hold the team's version of
 holds yours. Ask your agent to bring a project in and it copies what matters to you, links back to the
 source, and updates the same entry next time.
 
-Work and home are separate notebooks, and nothing links across them. Each has the
-sections you turn on: the org chart, projects, goals, the wiki, todos, and personal life (birthdays,
-and who is whose partner, parent or sibling).
+Work and home are separate notebooks, and nothing links across them. In each, you choose what the
+People page shows and in what order (the org chart, teams, departments, vendors, clients, family,
+friends, services, or kinds of your own), and whether it has projects and goals.
 
 Archiving takes a thing out of every list but keeps it and its history. Deleting removes everything
 attached to it, so your agent offers to archive first.

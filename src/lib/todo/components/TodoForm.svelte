@@ -264,7 +264,7 @@
               <option value="PERSON">Person</option>
               <option value="GROUP">Group</option>
               {#if $model.has('goals')}<option value="GOAL">Goal</option>{/if}
-              {#if $model.shows('PAGE')}<option value="PAGE">Page</option>{/if}
+              <option value="PAGE">Page</option>
             </select>
           {/snippet}
         </Field>

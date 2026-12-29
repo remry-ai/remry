@@ -1,16 +1,21 @@
-// Modules plug what differs between notebooks into the core (people, groups, docs,
-// notes, links, tags): the org chart, projects, goals, the wiki, todos and personal
-// life. A notebook's sections are the modules it has on, any mix of them.
-// Client-safe; the server parts (person extensions) are in $api/modules.
+// What differs between notebooks. Two pages can be turned off (projects, goals), and
+// the People page shows the sections a notebook picks: the org chart and group kinds.
+// Some sections bring more than groups: a people module adds person fields (a title
+// and lead; a birthday) and relation kinds. Client-safe; the server parts (person
+// extensions) are in $api/modules.
 
 import type { EntityType } from '$shared/types/enums';
 
-/** In nav order, which is also the order a notebook's sections are kept and listed in. */
-export const MODULE_IDS = ['org', 'projects', 'goals', 'wiki', 'todos', 'personal'] as const;
+/** Pages a notebook can turn off, in nav order. Everything else is always on. */
+export const PAGE_IDS = ['projects', 'goals'] as const;
 
-export type ModuleId = (typeof MODULE_IDS)[number];
+export type PageId = (typeof PAGE_IDS)[number];
 
-/** A group kind a module brings, added to a notebook that uses the module. */
+export type PeopleModuleId = 'org' | 'personal';
+
+export type ModuleId = PageId | PeopleModuleId;
+
+/** A predefined group kind, added to a notebook when its section is shown on People. */
 export interface GroupKindSeed {
   readonly key: string;
   readonly name: string;
@@ -20,7 +25,7 @@ export interface GroupKindSeed {
   readonly external: boolean;
 }
 
-/** A person relation kind a module brings ("Lead of" / "Reports to"), added to a notebook that uses the module. */
+/** A person relation kind a module brings ("Lead of" / "Reports to"), added to a notebook when one of the module's sections is shown. */
 export interface PersonRelationKindSeed {
   readonly key: string;
   readonly label: string;
@@ -32,7 +37,7 @@ export interface PersonRelationKindSeed {
 
 /** A field a module adds to people, kept in the module's own table. */
 export interface PersonFieldDescriptor {
-  readonly module: ModuleId;
+  readonly module: PeopleModuleId;
   readonly key: string;
   readonly label: string;
   readonly input: 'text' | 'person' | 'birthday';
@@ -42,26 +47,27 @@ export interface PersonFieldDescriptor {
 export interface NavItem {
   readonly href: string;
   readonly label: string;
-  /** Core nav items this one stands in for (the org map lists people and groups). */
-  readonly replaces?: readonly string[];
-  /** Placed after this core item; at the end without it. */
-  readonly after?: string;
+  /** Other routes it stands for (People also covers the group pages). */
+  readonly covers?: readonly string[];
 }
 
-export interface ModuleDefinition {
-  readonly id: ModuleId;
+/** A page a notebook can turn off, with the entity type and procedures that go with it. */
+export interface PageDefinition {
+  readonly id: PageId;
   readonly name: string;
-  /** What it adds, for the section switches. */
   readonly hint: string;
+  readonly entityType: EntityType;
+  /** Its app route; everything under it goes too. */
+  readonly route: string;
+  /** Its procedures' prefix (`goal.`). */
+  readonly procedures: string;
+}
+
+export interface PeopleModule {
+  readonly id: PeopleModuleId;
+  /** The People sections that turn it on, any one of them. */
+  readonly sections: readonly string[];
   readonly groupKinds: readonly GroupKindSeed[];
   readonly personFields: readonly PersonFieldDescriptor[];
   readonly personRelationKinds: readonly PersonRelationKindSeed[];
-  /** Entity types only this module has (goals, todos). */
-  readonly entityTypes: readonly EntityType[];
-  readonly nav: readonly NavItem[];
-  /** App routes (prefixes) only this module has. */
-  readonly routes: readonly string[];
-  /** Procedure prefixes only this module has (`goal.`). */
-  readonly procedures: readonly string[];
-  readonly homeWidgets: readonly 'birthdays'[];
 }
