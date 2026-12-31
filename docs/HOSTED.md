@@ -88,6 +88,36 @@ What it changed in the design:
 
 Still unmeasured: cold starts and latency on Cloudflare's network, which need an account and a deploy.
 
+### Migrations: risks
+
+Each notebook migrates itself, on its first request after a deploy. That's fine for adding tables and columns. These are the ways it can go wrong, most serious first.
+
+**1. Table rebuilds delete data (confirmed on the spike branch).** Prisma's SQLite migrations change a table by rebuilding it: make a new table, copy the rows, `DROP TABLE` the old one, rename. Locally they turn `PRAGMA foreign_keys` off around that, and `src/shared/db/migrate.server.ts` runs each migration outside a transaction so the pragma works. A Durable Object keeps foreign keys on, and the pragma does nothing, in a transaction or not. So the `DROP TABLE` deletes every row that references the table with `ON DELETE CASCADE`. `20261006120000_add_groups_and_person_modules` rebuilds `person`, which 7 cascading foreign keys reference: on a notebook with data, that would wipe every team membership and job title. (The spike passed at first because fresh notebooks migrate empty.)
+
+- **The existing migrations are safe hosted** as long as hosted notebooks start empty or arrive by import at the current version, with rows copied after migrating. The importer must refuse a notebook whose `_prisma_migrations` differs.
+- **New migrations:** change a referenced table in place with `ALTER TABLE … ADD COLUMN / RENAME COLUMN / DROP COLUMN` (tested: rows kept, cascades still work). When a rebuild can't be avoided, copy every dependent table, grandchildren included, into ordinary tables first and back after (tested; `TEMP` tables are refused), in the same `transactionSync`.
+- **A CI check** that fails a migration which drops or rebuilds a table another table references, unless it's marked as using the copy-aside helper.
+- **A CI test** that applies every new migration to a populated notebook from the last release, in the local Cloudflare runtime and through libsql, and compares every table's row count and the schema.
+
+**2. Two versions at once.** Cloudflare's gradual deployments, and a rollback, can run old code against a notebook the new code has migrated. That's the 0.16.41/0.16.42 failure in `cli/CLAUDE.md` (a removed `page.kind` broke every page query). Mitigations:
+
+- Expand, then contract: add first, and remove what old code reads only one release later.
+- Each notebook records the newest migration it has, and code that finds a newer one refuses with "updating, try again" instead of failing queries.
+- No gradual rollout for a release that carries a non-additive migration.
+
+**3. No way back but a restore.** A non-additive migration (`drop_page_kinds`, `sync_doc_per_entity`) can't be undone by deploying the old code. Before migrating, the notebook saves a point-in-time bookmark (`ctx.storage.getCurrentBookmark()`) in its Account DO; a bad migration is undone with `onNextSessionRestoreBookmark`, per notebook, within 30 days.
+
+**4. Time limits.** Migrations run inside `blockConcurrencyWhile`, which resets the object after 30 seconds, and within the Worker's CPU limit. A large backfill (like the search index's, at about 1 ms a row) on a big notebook could exceed it. Then it rolls back and retries on every request, and the notebook never opens. Mitigations:
+
+- Raise the CPU limit.
+- Backfill in batches across requests.
+- Time each migration against the largest notebook in CI.
+- Alert when a notebook's migration fails twice.
+
+**5. Notebooks nobody opens.** A dormant notebook migrates months later through many steps at once, and a failure shows up only when the customer opens it. After each deploy, a background job touches every notebook, a few at a time, so failures surface within the hour.
+
+**6. Two migrators.** Local (libsql, outside a transaction) and hosted (Durable Object, `transactionSync`, foreign keys on) run the same SQL files differently. The CI test in point 1 runs both on the same notebook and compares the results, so they can't drift apart unnoticed.
+
 ## Cloudflare: routing
 
 ```
