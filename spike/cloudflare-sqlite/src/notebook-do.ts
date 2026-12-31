@@ -211,4 +211,84 @@ export class NotebookDO extends DurableObject {
     );
     return { ms: Date.now() - started, counts };
   }
+
+  /**
+   * Does a Prisma-style table rebuild (new table, copy, DROP the old, rename) delete
+   * the rows that reference it with ON DELETE CASCADE? Locally the migration turns
+   * foreign_keys off around it; here that may do nothing.
+   */
+  async foreignKeyProbe(): Promise<unknown> {
+    const sql = this.ctx.storage.sql;
+    const setup = (p: string): void => {
+      sql.exec(`DROP TABLE IF EXISTS ${p}_child; DROP TABLE IF EXISTS ${p}_parent;`);
+      sql.exec(`CREATE TABLE ${p}_parent (id TEXT PRIMARY KEY, name TEXT);
+        CREATE TABLE ${p}_child (id TEXT PRIMARY KEY, parent_id TEXT NOT NULL REFERENCES ${p}_parent(id) ON DELETE CASCADE);
+        INSERT INTO ${p}_parent VALUES ('a','A'),('b','B');
+        INSERT INTO ${p}_child VALUES ('1','a'),('2','b');`);
+    };
+    const rebuild = (p: string, toggles: string): string =>
+      `${toggles.includes('defer') ? 'PRAGMA defer_foreign_keys=ON;' : ''}${toggles.includes('off') ? 'PRAGMA foreign_keys=OFF;' : ''}
+       CREATE TABLE new_${p}_parent (id TEXT PRIMARY KEY, name TEXT, extra TEXT);
+       INSERT INTO new_${p}_parent (id, name) SELECT id, name FROM ${p}_parent;
+       DROP TABLE ${p}_parent;
+       ALTER TABLE new_${p}_parent RENAME TO ${p}_parent;
+       ${toggles.includes('off') ? 'PRAGMA foreign_keys=ON;' : ''}${toggles.includes('defer') ? 'PRAGMA defer_foreign_keys=OFF;' : ''}`;
+    const children = (p: string): number => Number(sql.exec(`SELECT count(*) AS n FROM ${p}_child`).one()['n']);
+    const out: Record<string, unknown> = {
+      foreignKeysPragma: sql.exec('PRAGMA foreign_keys').toArray(),
+      legacyAlterTable: sql.exec('PRAGMA legacy_alter_table').toArray()
+    };
+    const cases: [string, string, boolean][] = [
+      ['in transactionSync, defer + off (as the migrations are written)', 'defer off', true],
+      ['in transactionSync, defer only (spike migrator)', 'defer', true],
+      ['plain exec, defer + off', 'defer off', false],
+      ['plain exec, off only', 'off', false]
+    ];
+    // Fix A: move the old table aside without rewriting the children's references, then
+    // drop it: nothing references it by name, so nothing cascades.
+    const fixA = (p: string): string => `PRAGMA defer_foreign_keys=ON; PRAGMA legacy_alter_table=ON;
+       ALTER TABLE ${p}_parent RENAME TO old_${p}_parent;
+       CREATE TABLE ${p}_parent (id TEXT PRIMARY KEY, name TEXT, extra TEXT);
+       INSERT INTO ${p}_parent (id, name) SELECT id, name FROM old_${p}_parent;
+       DROP TABLE old_${p}_parent;
+       PRAGMA legacy_alter_table=OFF;`;
+    // Fix B: copy the children aside, rebuild as Prisma does, put them back.
+    const fixB = (p: string): string => `PRAGMA defer_foreign_keys=ON;
+       CREATE TABLE keep_${p}_child AS SELECT * FROM ${p}_child;
+       ${rebuild(p, 'defer')}
+       PRAGMA defer_foreign_keys=ON;
+       INSERT INTO ${p}_child SELECT * FROM keep_${p}_child;
+       DROP TABLE keep_${p}_child;`;
+    // Fix C: change the parent in place; it's never dropped.
+    const fixC = (p: string): string => `ALTER TABLE ${p}_parent ADD COLUMN extra TEXT;
+       ALTER TABLE ${p}_parent RENAME COLUMN name TO title;
+       ALTER TABLE ${p}_parent DROP COLUMN extra;`;
+    for (const [label, script] of [['fix A: legacy_alter_table rename', fixA], ['fix B: copy children aside', fixB], ['fix C: ALTER TABLE in place', fixC]] as const) {
+      const p = label.startsWith('fix A') ? 'fxa' : label.startsWith('fix B') ? 'fxb' : 'fxc';
+      setup(p);
+      try {
+        this.ctx.storage.transactionSync(() => sql.exec(script(p)));
+        const childSql = String(sql.exec(`SELECT sql FROM sqlite_master WHERE name = '${p}_child'`).one()['sql']);
+        const fkProblems = sql.exec(`PRAGMA foreign_key_check(${p}_child)`).toArray().length;
+        const kept = children(p);
+        sql.exec(`DELETE FROM ${p}_parent WHERE id = 'a'`);
+        const cascades = children(p) === kept - 1;
+        out[label] = `children kept: ${kept} of 2; child still references ${/REFERENCES (\S+)/.exec(childSql)?.[1]}; FK problems: ${fkProblems}; cascade still works: ${cascades}`;
+      } catch (error) {
+        out[label] = `error: ${error instanceof Error ? error.message : String(error)}`;
+      }
+    }
+    cases.forEach(([label, toggles, inTx], i) => {
+      const p = `fk${i}`;
+      setup(p);
+      try {
+        if (inTx) this.ctx.storage.transactionSync(() => sql.exec(rebuild(p, toggles)));
+        else sql.exec(rebuild(p, toggles));
+        out[label] = `children left: ${children(p)} of 2`;
+      } catch (error) {
+        out[label] = `error: ${error instanceof Error ? error.message : String(error)} (children left: ${children(p)})`;
+      }
+    });
+    return out;
+  }
 }

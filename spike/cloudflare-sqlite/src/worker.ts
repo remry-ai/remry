@@ -14,6 +14,7 @@ export default {
     const started = Date.now();
     let body: unknown;
     if (action === 'report') body = await stub.report();
+    else if (action === 'fkprobe') body = await stub.foreignKeyProbe();
     else if (action === 'import') body = await stub.importRows(await request.json());
     else if (action === 'transactions') body = await stub.transactions();
     else if (action === 'call') {
