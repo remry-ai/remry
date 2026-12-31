@@ -1,0 +1,20 @@
+{
+  "name": "remry-spike-cloudflare-sqlite",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "generate": "prisma generate --schema schema.prisma",
+    "dev": "wrangler dev --port 8799",
+    "size": "wrangler deploy --dry-run --outdir dist"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261229.1",
+    "prisma": "7.8.0",
+    "wrangler": "4"
+  },
+  "dependencies": {
+    "@prisma/adapter-d1": "7.8.0",
+    "@prisma/client": "7.8.0",
+    "@prisma/driver-adapter-utils": "7.8.0"
+  }
+}
