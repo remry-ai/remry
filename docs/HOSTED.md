@@ -53,7 +53,7 @@ Each notebook becomes a SQLite-backed Durable Object (DO), so notebooks stay sep
 - Interactive `$transaction(async tx => …)`: 2, both in `src/api/branding/operations.ts`.
 - Batch `$transaction([...])`: 28.
 - Raw SQL: 2 (`src/api/search/operations.ts`, `src/api/health/operations.ts`).
-- Migrations: 29, with 83 triggers. Only 2 use `PRAGMA foreign_keys=OFF/ON`, and both already pair it with `defer_foreign_keys`.
+- Migrations: 28, with 43 triggers left after later migrations drop some. Only 2 use `PRAGMA foreign_keys=OFF/ON`, and both already pair it with `defer_foreign_keys`.
 - Node-only code (`node:fs`, `child_process`, `Bun.*`) is all in `src/shared` infrastructure (settings, notebooks, db, storage, assist, remote, desktop), none in the `src/api/` domains.
 
 ### Approach: a small Prisma driver adapter
@@ -68,13 +68,25 @@ Each notebook becomes a SQLite-backed Durable Object (DO), so notebooks stay sep
 
 Fallbacks: rewrite the 2 interactive transactions as batch ones; or Drizzle; or Fly.
 
-### Spike (1–2 days, throwaway branch)
+### Spike result: it works
 
-1. A minimal Worker and DO with `@prisma/client` (query compiler, `small` build) and the adapter, under `wrangler dev`.
-2. Apply all 29 migrations with the DO migrator: no errors, triggers and FTS tables present.
-3. Core flows: person, group and project CRUD, notes, `search.query`, and a branding transaction forced to fail, which must leave no partial writes.
-4. Measure the gzipped bundle (< 3 MB), cold start, and `person.list` on an 89-person notebook.
-5. Import a copy of a real notebook and compare row counts.
+Run on 2026-12-31 in Cloudflare's local runtime (`wrangler dev`), on the `spike/cloudflare-sqlite` branch; details and how to rerun in `spike/cloudflare-sqlite/README.md`. Remry's real tRPC router ran unchanged inside a Durable Object through a ~250-line adapter.
+
+- **Bundle:** 1.06 MB gzipped (limit 10 MB).
+- **Migrations:** all 28 in 60 ms, with triggers and FTS5; only the 2 `PRAGMA foreign_keys` lines dropped.
+- **Transactions:** commit, rollback on a throw, a failed batch rolled back whole, and a concurrent write kept out of an open transaction.
+- **Core flows:** 26 checks through the router (people, groups, projects, notes, todos, pages, relations, branding, search, recall, archive, delete) pass, and the same calls return identical results on local libsql and the DO.
+- **Speed (89 people, local runtime, over HTTP):** reads ~10 ms, writes ~7 ms.
+- **Import:** 536 rows copied row by row in 19 ms, every table's count equal, the search index rebuilt by its triggers.
+
+What it changed in the design:
+
+- A transaction must never wait on a timer or `fetch`: while one is open, the object takes no other events, so it stalls until Prisma's 5 s timeout. Remry's two don't.
+- The hosted build needs its own tRPC context, so it doesn't import `registry.server.ts`, `bootstrap.server.ts` or the `assist`/`remote` code.
+- A `Result`'s `Error` doesn't survive Durable Object RPC; send its message.
+- New notebooks need `notebook.create`'s seeding (group and relation kinds), done by the Account DO.
+
+Still unmeasured: cold starts and latency on Cloudflare's network, which need an account and a deploy.
 
 ## Cloudflare: routing
 
