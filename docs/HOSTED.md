@@ -99,7 +99,7 @@ Each notebook migrates itself, on its first request after a deploy. That's fine 
 - **A CI check** that fails a migration which drops or rebuilds a table another table references, unless it's marked as using the copy-aside helper.
 - **A CI test** that applies every new migration to a populated notebook from the last release, in the local Cloudflare runtime and through libsql, and compares every table's row count and the schema.
 
-**2. Two versions at once.** Cloudflare's gradual deployments, and a rollback, can run old code against a notebook the new code has migrated. That's the 0.16.41/0.16.42 failure in `cli/CLAUDE.md` (a removed `page.kind` broke every page query). Mitigations:
+**2. Two versions at once.** Cloudflare's gradual deployments, and a rollback, can run old code against a notebook the new code has migrated. That happened locally with 0.16.41 and 0.16.42: once `page.kind` was removed, an older server failed every page query (`cli/newer-install.ts` exists because of it). Mitigations:
 
 - Expand, then contract: add first, and remove what old code reads only one release later.
 - Each notebook records the newest migration it has, and code that finds a newer one refuses with "updating, try again" instead of failing queries.
